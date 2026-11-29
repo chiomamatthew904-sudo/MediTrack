@@ -14,6 +14,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
 export default function Management() {
   // Active Tab State: 'patients' | 'appointments' | 'enquiries'
   const [activeTab, setActiveTab] = useState('patients');
@@ -57,7 +61,7 @@ const fetchManagementData = async () => {
     }
 
     const response = await fetch(
-      'http://localhost:5000/api/admin/management',
+      `${API_BASE_URL}/api/admin/management`,
       {
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -194,7 +198,7 @@ const updateEnquiryStatus = async (id, status) => {
     }
 
     const response = await fetch(
-      `http://localhost:5000/api/admin/enquiries/${id}/status`,
+      `${API_BASE_URL}/api/admin/enquiries/${id}/status`,
       {
         method: 'PATCH',
         headers: {
@@ -257,7 +261,7 @@ const handleSendReply = async () => {
     }
 
     const response = await fetch(
-      `http://localhost:5000/api/admin/enquiries/${selectedEnquiry.id}/reply`,
+      `${API_BASE_URL}/api/admin/enquiries/${selectedEnquiry.id}/reply`,
       {
         method: 'POST',
         headers: {

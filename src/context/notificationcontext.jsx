@@ -8,6 +8,10 @@ import React, {
 
 import { supabase } from '../supabaseClient';
 
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
 const NotificationContext = createContext();
 
 export function NotificationProvider({ children }) {
@@ -225,7 +229,7 @@ const subscribeToNotifications = (userId, accessToken) => {
 
       try {
         const response = await fetch(
-          'http://localhost:5000/api/reminders/check',
+          `${API_BASE_URL}/api/reminders/check`,
           {
             method: 'POST',
             headers: {

@@ -19,6 +19,10 @@ import medimg from '../assets/medimg.jpg';
 import supportRepImg from '../assets/conhero.jpg'; 
 import contactHeartImg from '../assets/coheart.jpg';   
 
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
 export default function Contact() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -83,7 +87,7 @@ const handleSubmit = async (e) => {
     const { data: { session } } = await supabase.auth.getSession();
 
    const response = await fetch(
-  'http://localhost:5000/api/contact-enquiries',
+  `${API_BASE_URL}/api/contact-enquiries`,
   {
     method: 'POST',
     headers: {

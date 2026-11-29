@@ -16,6 +16,10 @@ import {
   FileText
 } from 'lucide-react';
 
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState(null);
@@ -42,7 +46,7 @@ export default function AdminDashboard() {
       }
 
       const response = await fetch(
-        'http://localhost:5000/api/admin/dashboard',
+        `${API_BASE_URL}/api/admin/dashboard`,
         {
           headers: {
             Authorization: `Bearer ${session.access_token}`
