@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -7,6 +7,7 @@ import {
   Globe,
   Trash2,
   Eye,
+  X,
   Calendar,
   Clock,
   ArrowRight,
@@ -29,6 +30,7 @@ export default function NotificationsPage() {
     loading = false,
     error = null,
     reminderSettings = {},
+    fetchNotifications = () => {},
     markAsRead = () => {},
     markAsUnread = () => {},
     markAllAsRead = () => {},
@@ -42,6 +44,7 @@ export default function NotificationsPage() {
   // Local state for filters
   const [activeFilter, setActiveFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedReplyNotification, setSelectedReplyNotification] = useState(null);
   const recordsPerPage = 3;
 
   // Local state for settings form feedback
@@ -50,6 +53,28 @@ export default function NotificationsPage() {
   const setSettingsForm = (nextSettings) => setSettingsDraft(nextSettings);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState('');
+
+  useEffect(() => {
+    fetchNotifications();
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') fetchNotifications();
+    };
+
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () =>
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+  }, [fetchNotifications]);
+
+  const handleViewNotification = (notification) => {
+    if (notification.category === 'Enquiry Reply') {
+      setSelectedReplyNotification(notification);
+      if (!notification.isRead) markAsRead(notification.id);
+      return;
+    }
+
+    navigate(notification.relatedPath || '/dashboard');
+  };
 
   // 1. Filter Notifications
   const filteredNotifications = useMemo(() => {
@@ -240,7 +265,7 @@ const upcomingReminders = useMemo(() => {
 
                         <div className="notif-card-actions">
                           <button
-                            onClick={() => navigate(notif.relatedPath)}
+                            onClick={() => handleViewNotification(notif)}
                             className="btn-notif-action view-action"
                             title="View Associated Page"
                           >
@@ -510,8 +535,118 @@ const upcomingReminders = useMemo(() => {
         </form>
       </div>
 
+      {selectedReplyNotification && (
+        <div
+          className="reply-view-backdrop"
+          onClick={() => setSelectedReplyNotification(null)}
+        >
+          <section
+            className="reply-view-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reply-view-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="reply-view-header">
+              <h2 id="reply-view-title">Enquiry Response</h2>
+              <button
+                type="button"
+                className="reply-view-close"
+                onClick={() => setSelectedReplyNotification(null)}
+                aria-label="Close enquiry response"
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <div className="reply-view-content">
+              <p>
+                {selectedReplyNotification.replyContent ||
+                  selectedReplyNotification.description}
+              </p>
+            </div>
+            <footer className="reply-view-footer">
+              <button
+                type="button"
+                className="btn-save-preferences"
+                onClick={() => setSelectedReplyNotification(null)}
+              >
+                Close
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
+
       {/* INTERNAL STYLING */}
       <style>{`
+        .reply-view-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          background: rgba(15, 23, 42, 0.55);
+        }
+
+        .reply-view-modal {
+          width: min(100%, 560px);
+          max-height: min(80vh, 680px);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          background: #FFFFFF;
+          border: 1px solid #E1F0EE;
+          border-radius: 16px;
+          box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+        }
+
+        .reply-view-header,
+        .reply-view-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 16px 20px;
+          border-bottom: 1px solid #E2E8F0;
+        }
+
+        .reply-view-header h2 {
+          margin: 0;
+          font-size: 18px;
+          color: #0F2926;
+        }
+
+        .reply-view-close {
+          display: grid;
+          place-items: center;
+          padding: 6px;
+          border: 0;
+          border-radius: 8px;
+          color: #64748B;
+          background: transparent;
+          cursor: pointer;
+        }
+
+        .reply-view-content {
+          overflow-y: auto;
+          padding: 20px;
+          color: #334155;
+          line-height: 1.6;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .reply-view-content p {
+          margin: 0;
+        }
+
+        .reply-view-footer {
+          justify-content: flex-end;
+          border-top: 1px solid #E2E8F0;
+          border-bottom: 0;
+        }
+
         .notifications-page-container {
           display: flex;
           flex-direction: column;

@@ -532,6 +532,7 @@ if (message.trim().length > 2000) {
 
 
     // 1. Retrieve the enquiry, including its patient account ID
+    const replyMessage = message.trim();
     const { data: enquiry, error: fetchError } = await supabase
       .from('contact_enquiries')
       .select('id, full_name, email, subject, user_id')
@@ -540,14 +541,56 @@ if (message.trim().length > 2000) {
 
     if (fetchError) throw fetchError;
 
-    // 2. Send the email reply
-    await sendEnquiryReply({
-      to: enquiry.email,
-      subject: enquiry.subject,
-      message: message.trim()
-    });
+    // Save the in-app response independently of email delivery.
+    let notificationCreated = false;
+    let notificationError = null;
 
-    // 3. Update enquiry status after successful email delivery
+    if (enquiry.user_id) {
+      const { error } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: enquiry.user_id,
+          appointment_id: null,
+          title: 'Admin Replied to Your Enquiry',
+          message: `Subject: ${enquiry.subject}\n\nResponse:\n${replyMessage}`,
+          notification_type: 'enquiry_reply',
+          is_read: false
+        });
+
+      if (error) {
+        notificationError = error;
+        console.error(
+          'Could not save the enquiry response notification:',
+          error.message
+        );
+      } else {
+        notificationCreated = true;
+      }
+    } else {
+      console.warn(
+        'Dashboard reply not saved: enquiry has no linked patient account.'
+      );
+    }
+
+    let emailSent = false;
+    let emailError = null;
+
+    try {
+      await sendEnquiryReply({
+        to: enquiry.email,
+        subject: enquiry.subject,
+        message: replyMessage
+      });
+      emailSent = true;
+    } catch (error) {
+      emailError = error;
+      console.error('Enquiry response email failed:', error.message);
+    }
+
+    if (!emailSent && !notificationCreated) {
+      throw emailError || notificationError || new Error('Unable to save or send the enquiry reply.');
+    }
+
     const { error: updateError } = await supabase
       .from('contact_enquiries')
       .update({ status: 'replied' })
@@ -555,36 +598,23 @@ if (message.trim().length > 2000) {
 
     if (updateError) throw updateError;
 
-    // 4. Create an in-app notification for registered patients
-    if (enquiry.user_id) {
-      const { error: notificationError } = await supabase
-        .from('notifications')
-        .insert({
-          user_id: enquiry.user_id,
-          appointment_id: null,
-          title: 'Admin Replied to Your Enquiry',
-          message: `An administrator has responded to your enquiry: ${enquiry.subject}`,
-          notification_type: 'enquiry_reply',
-          is_read: false,
-          sent_at: new Date().toISOString()
-        });
-
-      if (notificationError) {
-        console.error(
-          'Email sent, but notification creation failed:',
-          notificationError.message
-        );
-      }
-    }
+    const responseMessage = emailSent && notificationCreated
+      ? 'Reply sent and added to the patient dashboard.'
+      : emailSent && !enquiry.user_id
+      ? 'Email sent, but this enquiry is not linked to a patient account. It must be submitted while the patient is signed in to appear on their dashboard.'
+      : emailSent
+      ? 'Email sent, but the dashboard notification could not be saved. Check the backend logs for the database error.'
+      : 'Reply added to the patient dashboard, but the email could not be sent.';
 
     return res.status(200).json({
       success: true,
-      message: 'Reply sent successfully.',
+      message: responseMessage,
+      emailSent,
+      notificationCreated,
       enquiry: {
         id: enquiry.id,
         status: 'replied'
       },
-      notificationCreated: Boolean(enquiry.user_id)
     });
 
   } catch (error) {
@@ -681,36 +711,33 @@ app.post('/api/contact-enquiries', contactLimiter, async (req, res) => {
         message: 'One or more fields exceed the allowed length.'
       });
     }
-// Identify the logged-in patient, if a valid session exists
-let userId = null;
+    // Link authenticated enquiries to the patient account for dashboard replies.
+    let userId = null;
+    const authHeader = req.headers.authorization;
 
-const authHeader = req.headers.authorization;
+    if (authHeader) {
+      if (!authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+          success: false,
+          message: 'Your login session is invalid. Sign in again before submitting.'
+        });
+      }
 
-console.log(
-  'Contact enquiry Authorization header received:',
-  Boolean(authHeader)
-);
+      const accessToken = authHeader.slice('Bearer '.length);
+      const {
+        data: { user },
+        error: authError
+      } = await supabase.auth.getUser(accessToken);
 
-if (authHeader?.startsWith('Bearer ')) {
-  const accessToken = authHeader.split(' ')[1];
+      if (authError || !user) {
+        return res.status(401).json({
+          success: false,
+          message: 'Your login session could not be verified. Sign in again before submitting.'
+        });
+      }
 
-  const {
-    data: { user },
-    error: authError
-  } = await supabase.auth.getUser(accessToken);
-
-  console.log('Contact enquiry authentication result:', {
-    authenticated: Boolean(user),
-    userId: user?.id || null,
-    error: authError?.message || null
-  });
-
-  if (!authError && user) {
-    userId = user.id;
-  }
-} else {
-  console.log('No valid Bearer token received for contact enquiry.');
-}
+      userId = user.id;
+    }
 
     const { data, error } = await supabase
       .from('contact_enquiries')
@@ -744,7 +771,10 @@ try {
 // Return success response
 return res.status(201).json({
   success: true,
-  message: 'Your enquiry has been submitted successfully.',
+  message: userId
+    ? 'Your enquiry was submitted and linked to your patient account. Admin replies will appear in your dashboard.'
+    : 'Your enquiry was submitted. Since you are not signed in, admin replies will be sent by email only.',
+  linkedToAccount: Boolean(userId),
   enquiry: data
 }); 
    
@@ -755,6 +785,31 @@ return res.status(201).json({
     return res.status(500).json({
       success: false,
       message: 'Unable to submit your enquiry. Please try again.'
+    });
+  }
+});
+
+// Return notifications only for the authenticated patient
+app.get('/api/notifications', authenticatePatient, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({
+      success: true,
+      notifications: data || []
+    });
+  } catch (error) {
+    console.error('Notification fetch error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load your notifications.'
     });
   }
 });

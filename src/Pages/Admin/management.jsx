@@ -260,21 +260,43 @@ const handleSendReply = async () => {
       throw new Error('Please log in again.');
     }
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/admin/enquiries/${selectedEnquiry.id}/reply`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          message: replyMessage.trim()
-        })
-      }
-    );
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 75000);
+    let response;
 
-    const result = await response.json();
+    try {
+      response = await fetch(
+        `${API_BASE_URL}/api/admin/enquiries/${selectedEnquiry.id}/reply`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({
+            message: replyMessage.trim()
+          }),
+          signal: controller.signal
+        }
+      );
+    } catch (requestError) {
+      if (requestError.name === 'AbortError') {
+        throw new Error(
+          'The server took too long to respond. Check the enquiry status before trying again.'
+        );
+      }
+
+      throw requestError;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(`The server returned an unreadable response (HTTP ${response.status}).`);
+    }
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || 'Unable to send reply.');
@@ -295,7 +317,7 @@ const handleSendReply = async () => {
 
     setReplyMessage('');
 
-    alert('Reply sent successfully!');
+    alert(result.message || 'Reply sent successfully!');
 
   } catch (error) {
     console.error('Reply error:', error);

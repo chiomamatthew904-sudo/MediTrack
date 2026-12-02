@@ -3,7 +3,8 @@ import React, {
   createContext,
   useContext,
   useState,
-  useEffect
+  useEffect,
+  useCallback
 } from 'react';
 
 import { supabase } from '../supabaseClient';
@@ -11,6 +12,19 @@ import { supabase } from '../supabaseClient';
 const API_BASE_URL = import.meta.env.PROD
   ? 'https://meditrack-4eos.onrender.com'
   : 'http://localhost:5000';
+
+function isToday(dateStr) {
+  const date = new Date(dateStr);
+  const today = new Date();
+  return date.toDateString() === today.toDateString();
+}
+
+function isYesterday(dateStr) {
+  const date = new Date(dateStr);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  return date.toDateString() === yesterday.toDateString();
+}
 
 const NotificationContext = createContext();
 
@@ -64,36 +78,46 @@ const fetchReminderSettings = async () => {
   }
 };
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       setNotifications([]);
 
       const {
-        data: { user },
+        data: { session },
         error: authError
-      } = await supabase.auth.getUser();
+      } = await supabase.auth.getSession();
 
       if (authError) throw authError;
 
-      if (!user) {
+      if (!session?.access_token) {
         setNotifications([]);
         return;
       }
 
-      const { data, error: fetchError } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      const response = await fetch(`${API_BASE_URL}/api/notifications`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        },
+        cache: 'no-store'
+      });
 
-      if (fetchError) throw fetchError;
+      const result = await response.json();
 
-      const formatted = (data || []).map((n) => ({
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to load notifications.');
+      }
+
+      const formatted = (result.notifications || []).map((n) => ({
         id: n.id,
         title: n.title,
-        description: n.message,
+        description:
+          n.notification_type === 'enquiry_reply'
+            ? 'An administrator replied to your enquiry. Select View to read the response.'
+            : n.message,
+        replyContent:
+          n.notification_type === 'enquiry_reply' ? n.message : null,
 
       category:
        n.notification_type === 'appointment_reminder'
@@ -119,6 +143,8 @@ const fetchReminderSettings = async () => {
 
         relatedPath: n.appointment_id
           ? '/dashboard/my-appointment'
+          : n.notification_type === 'enquiry_reply'
+          ? null
           : '/dashboard'
       }));
 
@@ -126,12 +152,12 @@ const fetchReminderSettings = async () => {
 
     } catch (err) {
       console.error('Error fetching notifications:', err.message);
-      setError('Failed to load notifications.');
+      setError(err.message || 'Failed to load notifications.');
 
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Check reminders when an authenticated patient opens MediTrack
   useEffect(() => {
@@ -176,7 +202,12 @@ const subscribeToNotifications = (userId, accessToken) => {
         const formattedNotification = {
           id: n.id,
           title: n.title,
-          description: n.message,
+          description:
+            n.notification_type === 'enquiry_reply'
+              ? 'An administrator replied to your enquiry. Select View to read the response.'
+              : n.message,
+          replyContent:
+            n.notification_type === 'enquiry_reply' ? n.message : null,
           category:
             n.notification_type === 'appointment_reminder'
               ? 'Appointment Reminder'
@@ -197,6 +228,8 @@ const subscribeToNotifications = (userId, accessToken) => {
             : 'Earlier',
           relatedPath: n.appointment_id
             ? '/dashboard/my-appointment'
+            : n.notification_type === 'enquiry_reply'
+            ? null
             : '/dashboard'
         };
 
@@ -310,24 +343,7 @@ const subscribeToNotifications = (userId, accessToken) => {
   }
 };
 
-  }, []);
-
-  // Helper date checkers
-  function isToday(dateStr) {
-    const d = new Date(dateStr);
-    const today = new Date();
-
-    return d.toDateString() === today.toDateString();
-  }
-
-  function isYesterday(dateStr) {
-    const d = new Date(dateStr);
-    const yesterday = new Date();
-
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    return d.toDateString() === yesterday.toDateString();
-  }
+  }, [fetchNotifications]);
 
   // Calculate unread count
   const unreadCount = notifications.filter(

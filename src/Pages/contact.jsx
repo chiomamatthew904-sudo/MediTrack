@@ -9,6 +9,7 @@ import {
   Phone,
   Clock,
   Send,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   HeartHandshake
@@ -36,6 +37,8 @@ export default function Contact() {
 
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSent, setIsSent] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -46,6 +49,9 @@ export default function Contact() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
+    setIsSent(false);
+    setSuccessMessage('');
+    setErrorMessage('');
     if (errors[name]) {
       setErrors({ ...errors, [name]: '' });
     }
@@ -68,6 +74,7 @@ export default function Contact() {
    
 const handleSubmit = async (e) => {
   e.preventDefault();
+  if (isSubmitting || isSent) return;
 
   const validationErrors = validateForm();
 
@@ -81,6 +88,7 @@ const handleSubmit = async (e) => {
   setErrors({});
   setSuccessMessage('');
   setErrorMessage('');
+  setIsSubmitting(true);
 
   try {
     
@@ -107,8 +115,9 @@ const handleSubmit = async (e) => {
     }
 
     setSuccessMessage(
-      'Thank you! Your message has been sent successfully. We will get back to you soon.'
+      result.message || 'Thank you! Your message has been sent successfully.'
     );
+    setIsSent(true);
 
     setFormData({
       fullName: '',
@@ -123,6 +132,8 @@ const handleSubmit = async (e) => {
     setErrorMessage(
       error.message || 'Something went wrong. Please try again.'
     );
+  } finally {
+    setIsSubmitting(false);
   }
 };
 
@@ -261,6 +272,7 @@ const handleSubmit = async (e) => {
               <p className="form-subtext">Fill out the form below and we'll get back to you as soon as possible.</p>
 
               {successMessage && <div className="success-alert">{successMessage}</div>}
+              {errorMessage && <div className="error-alert" role="alert">{errorMessage}</div>}
 
               <form onSubmit={handleSubmit} className="contact-form" noValidate>
                 <div className="form-row">
@@ -321,8 +333,28 @@ const handleSubmit = async (e) => {
                   {errors.message && <span className="error-text">{errors.message}</span>}
                 </div>
 
-                <button type="submit" className="btn-submit">
-                  <Send size={16} /> Send Message
+                <button
+                  type="submit"
+                  className="btn-submit"
+                  disabled={isSubmitting || isSent}
+                  aria-busy={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="button-spinner" aria-hidden="true" />
+                      Sending...
+                    </>
+                  ) : isSent ? (
+                    <>
+                      <CheckCircle2 size={16} />
+                      Message Sent
+                    </>
+                  ) : (
+                    <>
+                      <Send size={16} />
+                      Send Message
+                    </>
+                  )}
                 </button>
               </form>
             </div>
@@ -695,6 +727,17 @@ const handleSubmit = async (e) => {
           margin-bottom: 16px;
         }
 
+        .error-alert {
+          background: #FEF2F2;
+          border: 1px solid #DC2626;
+          color: #B91C1C;
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          margin-bottom: 16px;
+        }
+
         .contact-form {
           display: flex;
           flex-direction: column;
@@ -760,6 +803,26 @@ const handleSubmit = async (e) => {
           align-items: center;
           justify-content: center;
           gap: 8px;
+        }
+
+        .btn-submit:disabled {
+          opacity: 0.75;
+          cursor: not-allowed;
+        }
+
+        .button-spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid rgba(255, 255, 255, 0.4);
+          border-top-color: #FFFFFF;
+          border-radius: 50%;
+          animation: button-spin 0.7s linear infinite;
+        }
+
+        @keyframes button-spin {
+          to {
+            transform: rotate(360deg);
+          }
         }
 
         .form-image-box {
