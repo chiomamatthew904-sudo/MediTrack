@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Mail,
@@ -36,13 +36,14 @@ export default function GetStarted() {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
-  const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [emailConfirmationRequired, setEmailConfirmationRequired] = useState(true);
+  const [isResendingConfirmation, setIsResendingConfirmation] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
+  const [resendError, setResendError] = useState('');
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -111,10 +112,12 @@ export default function GetStarted() {
 
     try {
       // Call Supabase Auth sign up
+      const email = formData.email.trim().toLowerCase();
       const { data, error } = await supabase.auth.signUp({
-        email: formData.email,
+        email,
         password: formData.password,
         options: {
+          emailRedirectTo: `${window.location.origin}/login`,
           data: {
             first_name: formData.firstName,
             last_name: formData.lastName,
@@ -130,7 +133,15 @@ export default function GetStarted() {
         return;
       }
 
-      // Success state reached
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setErrors({
+          email: 'An account with this email already exists. Please sign in or reset your password.'
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      setEmailConfirmationRequired(!data.session);
       setIsLoading(false);
       setIsSubmitted(true);
 
@@ -138,6 +149,35 @@ export default function GetStarted() {
       console.error('Unexpected error during registration:', err);
       setErrors({ email: 'An unexpected error occurred. Please try again.' });
       setIsLoading(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setIsResendingConfirmation(true);
+    setResendMessage('');
+    setResendError('');
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: formData.email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`
+        }
+      });
+
+      if (error) throw error;
+
+      setResendMessage(
+        'If this account still needs confirmation, a new link will be sent. Check your inbox and spam folder.'
+      );
+    } catch (error) {
+      console.error('Unable to resend confirmation email:', error);
+      setResendError(
+        error.message || 'Unable to resend the confirmation email. Please try again.'
+      );
+    } finally {
+      setIsResendingConfirmation(false);
     }
   };
 
@@ -198,20 +238,65 @@ export default function GetStarted() {
           <div className="register-card">
             
             {isSubmitted ? (
-              /* CONFIRMATION STATE */
-              <div className="confirmation-box">
-                <div className="confirmation-icon-circle">
-                  <CheckCircle2 size={44} className="success-check-icon" />
-                </div>
-                <h2 className="confirmation-heading">You're Almost There!</h2>
-                <p className="confirmation-subtext">
-                  Your account has been successfully created. Please check your email inbox to verify your MediTrack account before logging in.
-                </p>
-                <div className="confirmation-actions">
-                  <Link to="/login" className="btn-back-login">
-                    <ArrowLeft size={16} /> Back to Login
-                  </Link>
-                </div>
+              <div className="signup-confirmation-backdrop">
+                <section
+                  className="signup-confirmation-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="signup-confirmation-title"
+                >
+                  <div className="confirmation-icon-circle">
+                    <CheckCircle2 size={44} className="success-check-icon" />
+                  </div>
+                  <h2
+                    id="signup-confirmation-title"
+                    className="confirmation-heading"
+                  >
+                    {emailConfirmationRequired
+                      ? 'Confirm your email'
+                      : 'Account created'}
+                  </h2>
+                  {emailConfirmationRequired ? (
+                    <>
+                      <p className="confirmation-subtext">
+                        Your account was created. Before signing in, confirm this
+                        email address:{' '}
+                        <strong>{formData.email.trim().toLowerCase()}</strong>.
+                        Check your inbox for a confirmation link, including your
+                        spam folder. If it does not arrive, use the resend option.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-resend-confirmation"
+                        onClick={handleResendConfirmation}
+                        disabled={isResendingConfirmation}
+                      >
+                        {isResendingConfirmation
+                          ? 'Sending...'
+                          : 'Resend confirmation email'}
+                      </button>
+                      {resendMessage && (
+                        <p className="confirmation-feedback" role="status">
+                          {resendMessage}
+                        </p>
+                      )}
+                      {resendError && (
+                        <p className="confirmation-error" role="alert">
+                          {resendError}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="confirmation-subtext">
+                      Your account is ready. You can now sign in.
+                    </p>
+                  )}
+                  <div className="confirmation-actions">
+                    <Link to="/login" className="btn-back-login">
+                      <ArrowLeft size={16} /> Go to Login
+                    </Link>
+                  </div>
+                </section>
               </div>
             ) : (
               /* REGISTRATION FORM */
@@ -225,7 +310,7 @@ export default function GetStarted() {
                 onSubmit={handleSubmit}
                 className="auth-form"
                 noValidate
-                autoComplete="off"
+                autoComplete="on"
                 >
                   
                   {/* First Name & Last Name Row */}
@@ -275,11 +360,9 @@ export default function GetStarted() {
                      placeholder="Enter your email address"
                      value={formData.email}
                      onChange={handleInputChange}
-                     autoComplete="new-password"
+                     autoComplete="email"
                      autoCapitalize="none"
                      spellCheck={false}
-                     readOnly={!emailFocused}
-                     onFocus={() => setEmailFocused(true)}
                      />
                     </div>
                     {errors.email && <span className="error-text">{errors.email}</span>}
@@ -315,8 +398,6 @@ export default function GetStarted() {
                         value={formData.password}
                         onChange={handleInputChange}
                         autoComplete="new-password"
-                        readOnly={!passwordFocused}
-                        onFocus={() => setPasswordFocused(true)}
                       />
                       <button
                         type="button"
@@ -343,8 +424,6 @@ export default function GetStarted() {
                         value={formData.confirmPassword}
                         onChange={handleInputChange}
                         autoComplete="new-password"
-                        readOnly={!confirmPasswordFocused}
-                        onFocus={() => setConfirmPasswordFocused(true)}
                       />
                       <button
                         type="button"
@@ -717,6 +796,27 @@ export default function GetStarted() {
         }
 
         /* CONFIRMATION STATE STYLES */
+        .signup-confirmation-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          background: rgba(15, 41, 38, 0.68);
+        }
+
+        .signup-confirmation-modal {
+          width: 100%;
+          max-width: 480px;
+          padding: 32px;
+          border-radius: 20px;
+          background: #FFFFFF;
+          box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+          text-align: center;
+        }
+
         .confirmation-box {
           text-align: center;
           padding: 20px 10px;
@@ -769,6 +869,36 @@ export default function GetStarted() {
           background: #066658;
         }
 
+        .btn-resend-confirmation {
+          border: 0;
+          padding: 10px 16px;
+          border-radius: 20px;
+          background: #E8F8F5;
+          color: #087F6E;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .btn-resend-confirmation:disabled {
+          cursor: wait;
+          opacity: 0.65;
+        }
+
+        .confirmation-feedback,
+        .confirmation-error {
+          margin-top: 12px;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .confirmation-feedback {
+          color: #087F6E;
+        }
+
+        .confirmation-error {
+          color: #DC2626;
+        }
 
 
 
@@ -882,6 +1012,14 @@ html[data-theme="dark"] .confirmation-heading {
 
 html[data-theme="dark"] .confirmation-subtext {
   color: #A7B8B8;
+}
+
+html[data-theme="dark"] .signup-confirmation-modal {
+  background: #172B2B;
+}
+
+html[data-theme="dark"] .confirmation-feedback {
+  color: #5EEAD4;
 }
 
 /* Preserve validation error colours */

@@ -19,6 +19,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
 
 // Format time using Nigerian timezone
 const formatNigeriaTime = (date) => {
@@ -151,10 +155,7 @@ const handleNewChat = () => {
   setCurrentMessages([{
     sender: 'assistant',
     text: 'Hello! Welcome to MediTrack. I can help you manage your appointments, understand your reminders and navigate the application.\n\nWhat would you like help with today?',
-    time: new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit'
-    })
+    time: formatNigeriaTime(new Date())
   }]);
   setInputMessage('');
   setShowHistoryMobile(false);
@@ -300,7 +301,7 @@ const handleSendMessage = async (textToSend) => {
         {
           id: chatId,
           title: chatTitle,
-          time: new Date(currentTime).toLocaleString(),
+          time: formatNigeriaDateTime(currentTime),
           messages: messagesAfterUser
         },
         ...prev
@@ -309,7 +310,7 @@ const handleSendMessage = async (textToSend) => {
 
     // Send the message to the Express backend
     const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/ai/chat`,
+      `${API_BASE_URL}/api/ai/chat`,
       {
         method: 'POST',
         headers: {

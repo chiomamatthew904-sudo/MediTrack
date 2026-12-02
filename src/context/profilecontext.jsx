@@ -363,9 +363,17 @@ const updatePassword = async (currentPassword, newPassword) => {
       throw new Error('No authenticated user found.');
     }
 
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: currentPassword
+    });
+
+    if (verifyError) {
+      throw new Error('Current password is incorrect.');
+    }
+
     const { error: passwordError } = await supabase.auth.updateUser({
-      password: newPassword,
-      current_Password: currentPassword
+      password: newPassword
     });
 
     if (passwordError) throw passwordError;

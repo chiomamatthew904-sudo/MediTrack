@@ -8,7 +8,10 @@ import cron from 'node-cron';
 import rateLimit from 'express-rate-limit';
 
 import { supabase } from './config/supabase.js';
-import { generateDueReminders, generateDueRemindersForAllPatients} from './services/reminderService.js';
+import {
+  generateDueReminders,
+  generateTwoMinuteRemindersForAllPatients
+} from './services/reminderService.js';
 import { markMissedAppointments } from './services/missedappointmentservice.js';
 import { sendEnquiryReply, sendSupportNotification} from './services/emailservice.js';
 import { generateAIResponse } from './services/aiservice.js';
@@ -17,6 +20,18 @@ import { processAuthEmailQueue } from './services/authEmailQueueService.js';
 
 const app = express();
 const port = process.env.PORT || 5000;
+
+// Limit contact form submissions to prevent email spam
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many enquiries sent. Please try again in 15 minutes.'
+  }
+});
 
 
 // Authenticate patients before allowing access to the AI Assistant
@@ -143,6 +158,12 @@ app.post(
 
        console.log('Authentication email added to queue successfully.');
 
+      setImmediate(() => {
+        processAuthEmailQueue({ force: true }).catch((queueErr) => {
+          console.error('Immediate authentication email delivery error:', queueErr.message);
+        });
+      });
+
       return res.status(200).json({});
 
     } catch (error) {
@@ -163,12 +184,15 @@ app.post(
 // Middleware
 app.use(express.json());
 
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'https://medi-track-joan11.vercel.app',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'https://medi-track-joan11.vercel.app'
-  ],
+  origin: allowedOrigins,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
@@ -623,14 +647,38 @@ app.post(
 
 
  // Receive and save Contact form enquiries
-app.post('/api/contact-enquiries', async (req, res) => {
+app.post('/api/contact-enquiries', contactLimiter, async (req, res) => {
   try {
     const { fullName, email, subject, message } = req.body;
 
-    if (!fullName || !email || !subject || !message) {
+    if (
+      typeof fullName !== 'string' ||
+      typeof email !== 'string' ||
+      typeof subject !== 'string' ||
+      typeof message !== 'string' ||
+      !fullName.trim() ||
+      !email.trim() ||
+      !subject.trim() ||
+      !message.trim()
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Please fill in all required fields.'
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.'
+      });
+    }
+
+    if (message.trim().length > 2000 || subject.trim().length > 200 || fullName.trim().length > 150) {
+      return res.status(400).json({
+        success: false,
+        message: 'One or more fields exceed the allowed length.'
       });
     }
 // Identify the logged-in patient, if a valid session exists
@@ -754,29 +802,28 @@ app.post('/api/reminders/check', async (req, res) => {
   }
 });
 
-// Automatically check all patients' reminders every day at 8:00 AM Nigerian time
+// Check for two-minute appointment reminders every minute
 cron.schedule(
-  '0 8 * * *',
+  '* * * * *',
   async () => {
-    console.log('Starting daily MediTrack reminder check...');
-
     try {
       const remindersCreated =
-        await generateDueRemindersForAllPatients();
+        await generateTwoMinuteRemindersForAllPatients();
 
-      console.log(
-        `Daily reminder check completed. ${remindersCreated} reminder(s) created.`
-      );
+      if (remindersCreated > 0) {
+        console.log(`${remindersCreated} two-minute appointment reminder(s) created.`);
+      }
     } catch (error) {
-      console.error('Daily reminder scheduler error:', error.message);
+      console.error('Two-minute appointment reminder scheduler error:', error.message);
     }
   },
   {
-    timezone: 'Africa/Lagos'
+    timezone: 'Africa/Lagos',
+    noOverlap: true
   }
 );
 
-console.log('MediTrack daily reminder scheduler configured for 8:00 AM.');
+console.log('MediTrack two-minute appointment reminder scheduler configured to check every minute.');
 
 // Automatically check for missed appointments every 15 minutes
 cron.schedule(
@@ -804,8 +851,6 @@ console.log('MediTrack missed appointment scheduler configured for every 15 minu
 
 // Process authentication email queue every minute
 cron.schedule('* * * * *', async () => {
-  console.log('Checking authentication email queue...');
-
   try {
     await processAuthEmailQueue();
   } catch (error) {

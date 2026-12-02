@@ -22,7 +22,7 @@ export function NotificationProvider({ children }) {
   // Default reminder settings
   const [reminderSettings, setReminderSettings] = useState({
     enabled: true,
-    defaultPreference: '1 day before',
+    defaultPreference: '2 minutes before',
     channels: {
       inApp: true,
       email: true,
@@ -55,7 +55,7 @@ const fetchReminderSettings = async () => {
     if (data) {
       setReminderSettings({
         enabled: data.enabled,
-        defaultPreference: data.default_preference,
+        defaultPreference: '2 minutes before',
         channels: data.channels
       });
     }
@@ -160,15 +160,18 @@ const subscribeToNotifications = (userId, accessToken) => {
     .on(
       'postgres_changes',
       {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'notifications',
         filter: `user_id=eq.${userId}`
       },
       (payload) => {
-        console.log('NEW NOTIFICATION EVENT RECEIVED:', payload);
+        if (payload.eventType === 'DELETE') return;
+
+        console.log('APPOINTMENT NOTIFICATION EVENT RECEIVED:', payload);
 
         const n = payload.new;
+        if (!n?.id) return;
 
         const formattedNotification = {
           id: n.id,
@@ -199,7 +202,9 @@ const subscribeToNotifications = (userId, accessToken) => {
 
         setNotifications((prev) => {
           if (prev.some((item) => item.id === n.id)) {
-            return prev;
+            return prev.map((item) =>
+              item.id === n.id ? formattedNotification : item
+            );
           }
 
           return [formattedNotification, ...prev];

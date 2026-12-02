@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, Link, useNavigate, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -22,12 +22,24 @@ import medimg from '../../assets/medimg.jpg';
 
 export default function DashboardLayout() {
  const { unreadCount } = useNotifications();
- const { profile } = useProfile();
+ const { profile, loading, logoutUser } = useProfile();
 
   // State for desktop sidebar expansion/collapse and mobile menu drawer
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+
+  if (loading) {
+    return <div>Loading your dashboard...</div>;
+  }
+
+  if (!profile?.id) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (profile.role?.trim().toLowerCase() === 'admin') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -37,11 +49,14 @@ export default function DashboardLayout() {
     setMobileMenuOpen(!mobileMenuOpen);
   };
 
-  // Placeholder logout handler
-  const handleLogout = (e) => {
-  e.preventDefault();
-  // Clear any user session storage if you use any later (e.g., localStorage.clear())
-  navigate('/'); // Or navigate('/login')
+  const handleLogout = async (e) => {
+    e.preventDefault();
+    try {
+      await logoutUser();
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+    navigate('/login', { replace: true });
   };
   
   return (

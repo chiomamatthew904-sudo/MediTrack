@@ -157,7 +157,7 @@ export default function Home() {
 
                   <span className="reminder-tag">
                     <Bell size={12} />
-                    Reminder: 1 day before
+                    Reminder: 2 minutes before
                   </span>
                 </div>
               </div>

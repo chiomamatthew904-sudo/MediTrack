@@ -20,9 +20,36 @@ import {
 // IMPORT SUPABASE CLIENT
 import { supabase } from '../../supabaseClient';
 import { useAppointments } from '../../context/appointmentcontext';
+import { useNotifications } from '../../context/notificationcontext';
+
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://meditrack-4eos.onrender.com'
+  : 'http://localhost:5000';
+
+function toTimeInputValue(value) {
+  const match = String(value || '').trim().match(
+    /^(\d{1,2})(?::([0-5]\d))?(?::[0-5]\d)?\s*([ap]m)?$/i
+  );
+
+  if (!match) return '';
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const meridiem = match[3]?.toLowerCase();
+
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return '';
+    hour = (hour % 12) + (meridiem === 'pm' ? 12 : 0);
+  } else if (hour > 23) {
+    return '';
+  }
+
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
 
 export default function MyAppointments() {
   const { appointments, setAppointments } = useAppointments();
+  const { fetchNotifications } = useNotifications();
   const [loading, setLoading] = useState(true);
 
   // Search & Filter States
@@ -46,7 +73,6 @@ export default function MyAppointments() {
     appointment_date: '',
     appointment_time: '',
     facility_address: '',
-    reminder_preference: '1 day before',
     notes: ''
   });
 
@@ -122,6 +148,25 @@ export default function MyAppointments() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const triggerReminderCheck = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      await fetch(`${API_BASE_URL}/api/reminders/check`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      await fetchNotifications();
+    } catch (err) {
+      console.error('Reminder sync error:', err.message);
+    }
+  };
+
   const handleOpenAddModal = () => {
     setFormData({
       facility_name: '',
@@ -131,7 +176,6 @@ export default function MyAppointments() {
       appointment_date: '',
       appointment_time: '',
       facility_address: '',
-      reminder_preference: '1 day before',
       notes: ''
     });
     setIsAddModalOpen(true);
@@ -160,7 +204,7 @@ export default function MyAppointments() {
         appointment_date: formData.appointment_date,
         appointment_time: formData.appointment_time,
         facility_address: formData.facility_address,
-        reminder_preference: formData.reminder_preference,
+        reminder_preference: '2 minutes before',
         notes: formData.notes,
         status: 'Upcoming'
       };
@@ -180,6 +224,7 @@ export default function MyAppointments() {
         };
         setAppointments(prev => [formattedNewApp, ...prev]);
         setIsAddModalOpen(false);
+        triggerReminderCheck();
       }
     } catch (err) {
       console.error('Unexpected error saving appointment:', err);
@@ -199,9 +244,8 @@ export default function MyAppointments() {
       department: app.department || '',
       reason: app.reason || '',
       appointment_date: app.appointment_date || '',
-      appointment_time: app.appointment_time || '',
+      appointment_time: toTimeInputValue(app.appointment_time),
       facility_address: app.facility_address || '',
-      reminder_preference: app.reminder_preference || '1 day before',
       notes: app.notes || ''
     });
     setIsViewModalOpen(false); // <-- Close view modal
@@ -221,7 +265,7 @@ export default function MyAppointments() {
           appointment_date: formData.appointment_date,
           appointment_time: formData.appointment_time,
           facility_address: formData.facility_address,
-          reminder_preference: formData.reminder_preference,
+          reminder_preference: '2 minutes before',
           notes: formData.notes
         })
         .eq('id', selectedAppointment.id)
@@ -238,6 +282,7 @@ export default function MyAppointments() {
         setAppointments(prev => prev.map(item => item.id === selectedAppointment.id ? updatedApp : item));
         setIsEditModalOpen(false);
         setSelectedAppointment(null);
+        triggerReminderCheck();
       }
     } catch (err) {
       console.error('Unexpected error updating appointment:', err);
@@ -529,8 +574,8 @@ const handleMarkAsCompleted = async (app) => {
                   <input type="date" name="appointment_date" value={formData.appointment_date} onChange={handleInputChange} required />
                 </div>
                 <div className="form-group">
-                  <label>Appointment Time *</label>
-                  <input type="text" name="appointment_time" placeholder="e.g., 10:00 AM" value={formData.appointment_time} onChange={handleInputChange} required />
+                  <label>Appointment Time (Africa/Lagos) *</label>
+                  <input type="time" name="appointment_time" value={formData.appointment_time} onChange={handleInputChange} required />
                 </div>
               </div>
               <div className="form-group">
@@ -539,13 +584,8 @@ const handleMarkAsCompleted = async (app) => {
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Reminder Preference *</label>
-                  <select name="reminder_preference" value={formData.reminder_preference} onChange={handleInputChange}>
-                    <option value="1 day before">1 day before</option>
-                    <option value="2 days before">2 days before</option>
-                    <option value="1 week before">1 week before</option>
-                    <option value="On the appointment day">On the appointment day</option>
-                  </select>
+                  <label>Reminder Timing</label>
+                  <p>2 minutes before appointment</p>
                 </div>
                 <div className="form-group">
                   <label>Additional Notes</label>
@@ -571,7 +611,7 @@ const handleMarkAsCompleted = async (app) => {
             <div className="details-modal-body">
               <div className="detail-status-banner">
                 <span className={`status-badge ${getStatusBadgeClass(selectedAppointment.status)}`}>{selectedAppointment.status}</span>
-                <span className="detail-date-badge">{selectedAppointment.appointment_date} at {selectedAppointment.appointment_time}</span>
+                <span className="detail-date-badge">{selectedAppointment.appointment_date} at {selectedAppointment.appointment_time} (Africa/Lagos)</span>
               </div>
               <div className="detail-grid">
                 <div className="detail-item"><span className="detail-label">Hospital / Clinic</span><span className="detail-value">{selectedAppointment.facility_name}</span></div>
@@ -579,7 +619,7 @@ const handleMarkAsCompleted = async (app) => {
                 <div className="detail-item"><span className="detail-label">Department</span><span className="detail-value">{selectedAppointment.department || 'General'}</span></div>
                 <div className="detail-item"><span className="detail-label">Reason</span><span className="detail-value">{selectedAppointment.reason}</span></div>
                 <div className="detail-item"><span className="detail-label">Hospital Address</span><span className="detail-value">{selectedAppointment.facility_address || 'No address recorded'}</span></div>
-                <div className="detail-item"><span className="detail-label">Reminder Preference</span><span className="detail-value">{selectedAppointment.reminder_preference}</span></div>
+                <div className="detail-item"><span className="detail-label">Reminder Timing</span><span className="detail-value">2 minutes before appointment</span></div>
               </div>
               {selectedAppointment.notes && (
                 <div className="detail-notes-box">
@@ -630,8 +670,8 @@ const handleMarkAsCompleted = async (app) => {
                   <input type="date" name="appointment_date" value={formData.appointment_date} onChange={handleInputChange} required />
                 </div>
                 <div className="form-group">
-                  <label>Appointment Time *</label>
-                  <input type="text" name="appointment_time" value={formData.appointment_time} onChange={handleInputChange} required />
+                  <label>Appointment Time (Africa/Lagos) *</label>
+                  <input type="time" name="appointment_time" value={formData.appointment_time} onChange={handleInputChange} required />
                 </div>
               </div>
               <div className="form-group">
@@ -640,13 +680,8 @@ const handleMarkAsCompleted = async (app) => {
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Reminder Preference *</label>
-                  <select name="reminder_preference" value={formData.reminder_preference} onChange={handleInputChange}>
-                    <option value="1 day before">1 day before</option>
-                    <option value="2 days before">2 days before</option>
-                    <option value="1 week before">1 week before</option>
-                    <option value="On the appointment day">On the appointment day</option>
-                  </select>
+                  <label>Reminder Timing</label>
+                  <p>2 minutes before appointment</p>
                 </div>
                 <div className="form-group">
                   <label>Additional Notes</label>

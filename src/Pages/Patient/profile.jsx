@@ -87,12 +87,14 @@ const formatDateForInput = (dateValue) => {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   // Notification Preferences Local Form State (Synced with NotificationContext)
-  const [prefForm, setPrefForm] = useState({
+  const [prefFormDraft, setPrefFormDraft] = useState(null);
+  const prefForm = prefFormDraft || {
     inApp: reminderSettings.channels?.inApp ?? true,
     email: reminderSettings.channels?.email ?? true,
     browser: reminderSettings.channels?.browser ?? false,
     appointmentReminders: reminderSettings.enabled ?? true
-  });
+  };
+  const setPrefForm = (nextForm) => setPrefFormDraft(nextForm);
   const [prefSuccess, setPrefSuccess] = useState(false);
 
   // Handle Profile Picture Change
@@ -230,6 +232,7 @@ const handleSaveInfo = async (e) => {
       return;
     }
 
+    setPrefFormDraft(null);
     setPrefSuccess(true);
 
     setTimeout(() => setPrefSuccess(false), 3000);
@@ -362,10 +365,10 @@ const handleSaveInfo = async (e) => {
                   <input
                     type="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    required
+                    readOnly
+                    disabled
                   />
-                  <small className="field-hint">Note: Authentication email change requires verification.</small>
+                  <small className="field-hint">Your account login email cannot be changed from this form.</small>
                 </div>
 
                 <div className="form-group">

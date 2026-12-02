@@ -1,13 +1,57 @@
 
+import 'dotenv/config';
 import nodemailer from 'nodemailer';
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
+let cachedTransporter = null;
+
+function getTransporter() {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    throw new Error('Missing EMAIL_USER or EMAIL_PASS in the backend environment.');
   }
-});
+
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      }
+    });
+  }
+
+  return cachedTransporter;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getSenderName() {
+  const raw = (process.env.EMAIL_FROM || 'MediTrack Support').trim();
+  const stripped = raw.replace(/<[^>]*>/g, '').trim();
+  return stripped || 'MediTrack Support';
+}
+
+async function deliverEmail({ to, subject, text, html, replyTo }) {
+  const transporter = getTransporter();
+
+  return transporter.sendMail({
+    from: {
+      name: getSenderName(),
+      address: process.env.EMAIL_USER
+    },
+    to,
+    subject,
+    text,
+    html,
+    replyTo
+  });
+}
 
 // Send Supabase authentication emails
 export async function sendAuthEmail({
@@ -34,11 +78,6 @@ export async function sendAuthEmail({
       message: 'We received a request to reset your MediTrack password.'
     },
     email_change: {
-      subject: 'Confirm Your MediTrack Email Change',
-      heading: 'Confirm Your Email Change',
-      message: 'Please confirm your email address using the link below.'
-    },
-    email_change_new: {
       subject: 'Confirm Your MediTrack Email Change',
       heading: 'Confirm Your Email Change',
       message: 'Please confirm your email address using the link below.'
@@ -134,36 +173,36 @@ export async function sendAuthEmail({
     '\nIf you did not make this request, please contact MediTrack Support.'
   ].filter(Boolean).join('\n');
 
+  const safeConfirmationUrl = confirmationUrl ? escapeHtml(confirmationUrl) : '';
+  const safeToken = token ? escapeHtml(token) : '';
+  const safeExtraDetails = extraDetails ? escapeHtml(extraDetails).replace(/\n/g, '<br>') : '';
+
   const linkHtml = confirmationUrl
     ? `<p>
-        <a href="${confirmationUrl}"
+        <a href="${safeConfirmationUrl}"
           style="display:inline-block;background:#159b8c;color:white;padding:12px 22px;text-decoration:none;border-radius:6px;">
           Continue to MediTrack
         </a>
       </p>
       <p>If the button does not work, copy this link into your browser:</p>
-      <p>${confirmationUrl}</p>`
+      <p>${safeConfirmationUrl}</p>`
     : '';
 
   const tokenHtml = token
-    ? `<p style="font-size:22px;font-weight:bold;letter-spacing:3px;">${token}</p>`
+    ? `<p style="font-size:22px;font-weight:bold;letter-spacing:3px;">${safeToken}</p>`
     : '';
 
-  const info = await transporter.sendMail({
-    from: {
-      name: process.env.EMAIL_FROM || 'MediTrack Support',
-      address: process.env.EMAIL_USER
-    },
+  const info = await deliverEmail({
     to,
     subject: details.subject,
     text: textContent,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#333;">
-        <h2 style="color:#159b8c;">${details.heading}</h2>
-        <p>${details.message}</p>
+        <h2 style="color:#159b8c;">${escapeHtml(details.heading)}</h2>
+        <p>${escapeHtml(details.message)}</p>
         ${tokenHtml}
         ${linkHtml}
-        ${extraDetails ? `<p>${extraDetails.replace(/\n/g, '<br>')}</p>` : ''}
+        ${safeExtraDetails ? `<p>${safeExtraDetails}</p>` : ''}
         <p>If you did not make this request, please contact MediTrack Support.</p>
         <p>Regards,<br>MediTrack Support</p>
       </div>
@@ -177,11 +216,11 @@ export async function sendAuthEmail({
 // Reply to patient enquiries
 export async function sendEnquiryReply({ to, subject, message }) {
   try {
-    const info = await transporter.sendMail({
-      from: {
-        name: process.env.EMAIL_FROM || 'MediTrack Support',
-        address: process.env.EMAIL_USER
-      },
+    if (!process.env.MEDITRACK_SUPPORT_EMAIL) {
+      throw new Error('Missing MEDITRACK_SUPPORT_EMAIL in the backend environment.');
+    }
+
+    const info = await deliverEmail({
       to,
       subject: `Re: ${subject}`,
       text: message
@@ -206,11 +245,11 @@ export async function sendSupportNotification({
   message
 }) {
   try {
-    const info = await transporter.sendMail({
-      from: {
-        name: process.env.EMAIL_FROM || 'MediTrack Support',
-        address: process.env.EMAIL_USER
-      },
+    if (!process.env.MEDITRACK_SUPPORT_EMAIL) {
+      throw new Error('Missing MEDITRACK_SUPPORT_EMAIL in the backend environment.');
+    }
+
+    const info = await deliverEmail({
       to: process.env.MEDITRACK_SUPPORT_EMAIL,
       replyTo: email,
       subject: `New MediTrack Enquiry: ${subject}`,
@@ -234,6 +273,49 @@ ${message}
 
   } catch (error) {
     console.error('Support notification error:', error.message);
+    throw error;
+  }
+}
+
+
+// Send appointment reminder emails
+export async function sendAppointmentReminderEmail({
+  to,
+  facilityName,
+  appointmentDate,
+  appointmentTime
+}) {
+  try {
+    if (!process.env.MEDITRACK_SUPPORT_EMAIL) {
+      throw new Error('Missing MEDITRACK_SUPPORT_EMAIL in the backend environment.');
+    }
+
+    const info = await deliverEmail({
+      to,
+      subject: 'MediTrack Appointment Reminder',
+      text: `
+Hello,
+
+This is a reminder about your upcoming appointment.
+
+Facility: ${facilityName}
+Date: ${appointmentDate}
+Time: ${appointmentTime} (Africa/Lagos)
+
+Please remember to attend your appointment.
+
+Regards,
+MediTrack Support
+      `
+    });
+
+    return {
+      success: true,
+      data: info
+    };
+
+  } catch (error) {
+    console.error('Appointment reminder email error:', error.message);
     throw error;
   }
 }

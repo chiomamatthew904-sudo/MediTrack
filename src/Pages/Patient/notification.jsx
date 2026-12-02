@@ -45,8 +45,11 @@ export default function NotificationsPage() {
   const recordsPerPage = 3;
 
   // Local state for settings form feedback
-  const [settingsForm, setSettingsForm] = useState(reminderSettings);
+  const [settingsDraft, setSettingsDraft] = useState(null);
+  const settingsForm = settingsDraft || reminderSettings;
+  const setSettingsForm = (nextSettings) => setSettingsDraft(nextSettings);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   // 1. Filter Notifications
   const filteredNotifications = useMemo(() => {
@@ -100,9 +103,20 @@ const upcomingReminders = useMemo(() => {
   const readNotificationsCount = notifications.filter((n) => n.isRead).length;
 
   // Handle Save Settings
-  const handleSaveSettings = (e) => {
+  const handleSaveSettings = async (e) => {
     e.preventDefault();
-    updateSettings(settingsForm);
+
+    setSaveError('');
+    setSaveSuccess(false);
+
+    const result = await updateSettings(settingsForm);
+
+    if (!result.success) {
+      setSaveError(result.error || 'Failed to save notification preferences.');
+      return;
+    }
+
+    setSettingsDraft(null);
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 3000);
   };
@@ -345,14 +359,14 @@ const upcomingReminders = useMemo(() => {
                       </div>
                       <div className="reminder-info">
                         <h4>{app.reason || 'Medical Checkup'}</h4>
-                        <p>{app.facility_name || app.hospital || 'General Hospital'} • {app.appointment_time || app.time || '10:30 AM'}</p>
+                        <p>{app.facility_name || app.hospital || 'General Hospital'} • {app.appointment_time || app.time || '10:30 AM'} (Africa/Lagos)</p>
                       </div>
                     </div>
 
                     <div className="reminder-card-bottom">
                       <div className="reminder-timing-note">
                         <Bell size={13} className="text-teal" />
-                        <span>Reminder: {app.reminder_preference || '1 day before'}</span>
+                        <span>Reminder: 2 minutes before</span>
                       </div>
                       <span className="status-pill scheduled-pill">Scheduled</span>
                     </div>
@@ -398,29 +412,10 @@ const upcomingReminders = useMemo(() => {
           </div>
 
           <div className="setting-block">
-            <h4>Reminder Preference</h4>
-            <p className="setting-subtitle">When would you like to be reminded?</p>
-            <div className="radio-options-list">
-              {[
-                '1 day before',
-                '2 days before',
-                '1 week before',
-                'On the appointment day'
-              ].map((pref) => (
-                <label key={pref} className="radio-label">
-                  <input
-                    type="radio"
-                    name="reminderPref"
-                    value={pref}
-                    checked={settingsForm.defaultPreference === pref}
-                    onChange={(e) =>
-                      setSettingsForm({ ...settingsForm, defaultPreference: e.target.value })
-                    }
-                  />
-                  <span>{pref}</span>
-                </label>
-              ))}
-            </div>
+            <h4>Reminder Timing</h4>
+            <p className="setting-subtitle">
+              Appointment reminders are sent 2 minutes before the scheduled time in Africa/Lagos time.
+            </p>
           </div>
 
           <div className="setting-block">
@@ -503,6 +498,10 @@ const upcomingReminders = useMemo(() => {
             <div className="success-feedback-banner">
               <CheckCircle2 size={16} /> Preferences saved successfully!
             </div>
+          )}
+
+          {saveError && (
+            <p role="alert" style={{ color: '#DC2626' }}>{saveError}</p>
           )}
 
           <button type="submit" className="btn-save-preferences">

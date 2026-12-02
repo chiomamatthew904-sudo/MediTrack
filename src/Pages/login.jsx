@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Mail,
@@ -33,6 +33,10 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
+  const [isResendingConfirmation, setIsResendingConfirmation] = useState(false);
+  const [confirmationMessage, setConfirmationMessage] = useState('');
+  const [confirmationError, setConfirmationError] = useState('');
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -42,6 +46,11 @@ export default function Login() {
     });
     if (errors[name]) {
       setErrors({ ...errors, [name]: '' });
+    }
+    if (name === 'email') {
+      setCanResendConfirmation(false);
+      setConfirmationMessage('');
+      setConfirmationError('');
     }
   };
 
@@ -78,16 +87,28 @@ const handleSubmit = async (e) => {
   setErrors({});
   setIsLoading(true);
   setSuccessMessage('');
+  setCanResendConfirmation(false);
+  setConfirmationMessage('');
+  setConfirmationError('');
 
   try {
     // Sign in with Supabase
     const { data, error } = await supabase.auth.signInWithPassword({
-      email: formData.email,
+      email: formData.email.trim().toLowerCase(),
       password: formData.password,
     });
 
     if (error) {
-      setErrors({ password: error.message });
+      const emailUnconfirmed =
+        error.code === 'email_not_confirmed' ||
+        error.message.toLowerCase().includes('email not confirmed');
+
+      setErrors({
+        password: emailUnconfirmed
+          ? 'Please confirm your email address before signing in.'
+          : error.message
+      });
+      setCanResendConfirmation(emailUnconfirmed);
       setIsLoading(false);
       return;
     }
@@ -123,6 +144,35 @@ const handleSubmit = async (e) => {
     console.error('Unexpected error during login:', err);
     setErrors({ password: 'An unexpected error occurred. Please try again.' });
     setIsLoading(false);
+  }
+};
+
+const handleResendConfirmation = async () => {
+  setIsResendingConfirmation(true);
+  setConfirmationMessage('');
+  setConfirmationError('');
+
+  try {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: formData.email.trim().toLowerCase(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/login`
+      }
+    });
+
+    if (error) throw error;
+
+    setConfirmationMessage(
+      'If this account still needs confirmation, a new link will be sent. Check your inbox and spam folder.'
+    );
+  } catch (error) {
+    console.error('Unable to resend confirmation email:', error);
+    setConfirmationError(
+      error.message || 'Unable to resend the confirmation email. Please try again.'
+    );
+  } finally {
+    setIsResendingConfirmation(false);
   }
 };
 
@@ -195,7 +245,7 @@ const handleSubmit = async (e) => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit}className="auth-form" noValidate autoComplete="off">
+            <form onSubmit={handleSubmit} className="auth-form" noValidate autoComplete="on">
               
               {/* Email Address Field */}
               <div className="form-group">
@@ -210,7 +260,9 @@ const handleSubmit = async (e) => {
                     placeholder="Email Address"
                     value={formData.email}
                     onChange={handleInputChange}
-                    autoComplete="off"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                   />
                 </div>
                 {errors.email && <span className="error-text">{errors.email}</span>}
@@ -240,6 +292,28 @@ const handleSubmit = async (e) => {
                   </button>
                 </div>
                 {errors.password && <span className="error-text">{errors.password}</span>}
+                {canResendConfirmation && (
+                  <div className="confirmation-resend">
+                    <button
+                      type="button"
+                      className="btn-resend-confirmation"
+                      onClick={handleResendConfirmation}
+                      disabled={isResendingConfirmation}
+                    >
+                      {isResendingConfirmation
+                        ? 'Sending...'
+                        : 'Resend confirmation email'}
+                    </button>
+                    {confirmationMessage && (
+                      <p role="status">{confirmationMessage}</p>
+                    )}
+                    {confirmationError && (
+                      <p role="alert" className="error-text">
+                        {confirmationError}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Options Row */}
@@ -525,6 +599,31 @@ const handleSubmit = async (e) => {
           font-size: 12px;
           color: #E53E3E;
           font-weight: 500;
+        }
+
+        .confirmation-resend {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          margin-top: 8px;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .btn-resend-confirmation {
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: #087F6E;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .btn-resend-confirmation:disabled {
+          cursor: wait;
+          opacity: 0.65;
         }
 
         .form-options-row {

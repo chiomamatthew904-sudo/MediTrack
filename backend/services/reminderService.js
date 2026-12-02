@@ -1,6 +1,10 @@
 import { supabase } from '../config/supabase.js';
+import { sendAppointmentReminderEmail } from './emailservice.js';
+import {
+  getReminderTime,
+  isReminderDue
+} from './reminderTiming.js';
 
-// Get today's date in Nigerian time
 function getTodayInNigeria() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Africa/Lagos',
@@ -10,7 +14,6 @@ function getTodayInNigeria() {
   }).formatToParts(new Date());
 
   const values = {};
-
   parts.forEach((part) => {
     values[part.type] = part.value;
   });
@@ -18,105 +21,249 @@ function getTodayInNigeria() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-// Add or subtract days safely
 function addDays(dateString, numberOfDays) {
   const date = new Date(`${dateString}T00:00:00.000Z`);
-
   date.setUTCDate(date.getUTCDate() + numberOfDays);
-
   return date.toISOString().slice(0, 10);
 }
 
-// Supported reminder preferences
-const reminderDays = {
-  '1_day_before': 1,
-  '1 day before': 1,
-  '2_days_before': 2,
-  '2 days before': 2,
-  '1_week_before': 7,
-  '1 week before': 7,
-  'appointment_day': 0,
-  'on the appointment day': 0
-};
-
 // Fetch appointments and create due reminders
 async function processAppointments(appointments) {
-  const today = getTodayInNigeria();
+  const now = new Date();
+  const schedulesByAppointmentId = new Map();
 
+  // Find upcoming appointments whose two-minute reminder window has opened
   const dueAppointments = appointments.filter((appointment) => {
     const status = (appointment.status || '').trim().toLowerCase();
 
     if (status !== 'upcoming') return false;
 
-    const daysBefore = reminderDays[
-      (appointment.reminder_preference || '').trim().toLowerCase()
-    ];
+    try {
+      const reminderTime = getReminderTime(
+        appointment.appointment_date,
+        appointment.appointment_time
+      );
+      schedulesByAppointmentId.set(appointment.id, reminderTime);
 
-    if (daysBefore === undefined) return false;
-
-    const reminderDate = addDays(
-      appointment.appointment_date,
-      -daysBefore
-    );
-
-    return reminderDate <= today;
+      return isReminderDue(
+        appointment.appointment_date,
+        appointment.appointment_time,
+        now
+      );
+    } catch (error) {
+      console.error(
+        `Appointment ${appointment.id} has an invalid date or time; its reminder was skipped.`,
+        error.message
+      );
+      return false;
+    }
   });
 
   if (dueAppointments.length === 0) return 0;
 
-  const appointmentIds = dueAppointments.map(
+  // Get unique patient IDs and retrieve notification settings before creating reminders
+  const userIds = [
+    ...new Set(dueAppointments.map((appointment) => appointment.user_id))
+  ];
+
+  const { data: settings, error: settingsError } = await supabase
+    .from('notification_settings')
+    .select('user_id, enabled, channels')
+    .in('user_id', userIds);
+
+  if (settingsError) throw settingsError;
+
+  const settingsByUser = new Map(
+    (settings || []).map((setting) => [setting.user_id, setting])
+  );
+
+  const enabledDueAppointments = dueAppointments.filter((appointment) => {
+    const patientSettings = settingsByUser.get(appointment.user_id);
+    if (patientSettings?.enabled === false) return false;
+    // Skip if both in-app and email reminder channels are disabled
+    if (
+      patientSettings?.channels?.inApp === false &&
+      patientSettings?.channels?.email === false
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  if (enabledDueAppointments.length === 0) return 0;
+
+  const appointmentIds = enabledDueAppointments.map(
     (appointment) => appointment.id
   );
 
+  // Check which reminder notifications already exist
   const { data: existingReminders, error: reminderError } =
     await supabase
       .from('notifications')
-      .select('appointment_id')
+      .select('id, appointment_id, message, scheduled_for')
       .eq('notification_type', 'appointment_reminder')
       .in('appointment_id', appointmentIds);
 
   if (reminderError) throw reminderError;
 
-  const existingIds = new Set(
-    (existingReminders || []).map(
-      (reminder) => reminder.appointment_id
-    )
+  const existingByAppointmentId = new Map(
+    (existingReminders || []).map((reminder) => [reminder.appointment_id, reminder])
   );
 
-  const newNotifications = dueAppointments
-    .filter((appointment) => !existingIds.has(appointment.id))
-    .map((appointment) => {
-      const daysBefore = reminderDays[
-        (appointment.reminder_preference || '').trim().toLowerCase()
-      ];
+  const buildReminderPayload = (appointment) => {
+    return {
+      message: `Your appointment at ${appointment.facility_name} is scheduled for ${appointment.appointment_date} at ${appointment.appointment_time}.`,
+      scheduled_for: schedulesByAppointmentId
+        .get(appointment.id)
+        .toISOString()
+    };
+  };
 
-      const reminderDate = addDays(
-        appointment.appointment_date,
-        -daysBefore
-      );
+  // Refresh existing reminders if the appointment details or reminder time changed
+  for (const appointment of enabledDueAppointments) {
+    const existing = existingByAppointmentId.get(appointment.id);
+    if (!existing) continue;
+
+    const payload = buildReminderPayload(appointment);
+    if (
+      existing.message !== payload.message ||
+      !existing.scheduled_for ||
+      new Date(existing.scheduled_for).getTime() !==
+        new Date(payload.scheduled_for).getTime()
+    ) {
+      const { error: refreshError } = await supabase
+        .from('notifications')
+        .update({
+          message: payload.message,
+          scheduled_for: payload.scheduled_for,
+          created_at: now.toISOString(),
+          is_read: false,
+          email_sent: false
+        })
+        .eq('id', existing.id);
+
+      if (refreshError) throw refreshError;
+    }
+  }
+
+  // Create reminder records for appointments without one
+  const newNotifications = enabledDueAppointments
+    .filter((appointment) => !existingByAppointmentId.has(appointment.id))
+    .map((appointment) => {
+      const payload = buildReminderPayload(appointment);
 
       return {
         user_id: appointment.user_id,
         appointment_id: appointment.id,
         title: 'Appointment Reminder',
-        message: `Your appointment at ${appointment.facility_name} is scheduled for ${appointment.appointment_date} at ${appointment.appointment_time}.`,
+        message: payload.message,
         notification_type: 'appointment_reminder',
-        scheduled_for: `${reminderDate}T00:00:00+01:00`
+        scheduled_for: payload.scheduled_for
       };
     });
 
-  if (newNotifications.length === 0) return 0;
+  if (newNotifications.length > 0) {
+    const { error: insertError } = await supabase
+      .from('notifications')
+      .insert(newNotifications);
 
-  const { error: insertError } = await supabase
-    .from('notifications')
-    .insert(newNotifications);
+    if (insertError) throw insertError;
 
-  if (insertError) throw insertError;
+    console.log(`${newNotifications.length} in-app reminder(s) created.`);
+  }
 
-  console.log(`${newNotifications.length} reminder(s) created.`);
+  // Retrieve all reminder records, including existing ones
+  const { data: reminderRecords, error: recordsError } =
+    await supabase
+      .from('notifications')
+      .select('id, appointment_id, user_id, email_sent')
+      .eq('notification_type', 'appointment_reminder')
+      .in('appointment_id', appointmentIds);
+
+  if (recordsError) throw recordsError;
+
+  // Retrieve patient email addresses
+  const { data: profiles, error: profileError } = await supabase
+    .from('profiles')
+    .select('id, email')
+    .in('id', userIds);
+
+  if (profileError) throw profileError;
+
+  // Send emails independently of in-app notification creation
+  for (const reminder of reminderRecords || []) {
+    if (reminder.email_sent === true) continue;
+
+    const appointment = enabledDueAppointments.find(
+      (item) => item.id === reminder.appointment_id
+    );
+
+    if (!appointment) continue;
+
+    const patientSettings = settingsByUser.get(reminder.user_id);
+
+    const patientProfile = (profiles || []).find(
+      (profile) => profile.id === reminder.user_id
+    );
+
+    // Match the enabled email defaults shown in the patient settings UI.
+    if (
+      patientSettings?.enabled === false ||
+      patientSettings?.channels?.email === false
+    ) {
+      continue;
+    }
+
+    try {
+      let recipientEmail = patientProfile?.email;
+
+      if (!recipientEmail) {
+        const {
+          data: { user },
+          error: userError
+        } = await supabase.auth.admin.getUserById(reminder.user_id);
+
+        if (userError) throw userError;
+
+        recipientEmail = user?.email;
+      }
+
+      if (!recipientEmail) {
+        console.error('Appointment reminder skipped: no patient email address is available.');
+        continue;
+      }
+
+      // Send the appointment reminder email
+      await sendAppointmentReminderEmail({
+        to: recipientEmail,
+        facilityName: appointment.facility_name,
+        appointmentDate: appointment.appointment_date,
+        appointmentTime: appointment.appointment_time
+      });
+
+      // Mark the email as sent only after successful delivery
+      const { error: updateError } = await supabase
+        .from('notifications')
+        .update({ email_sent: true })
+        .eq('id', reminder.id);
+
+      if (updateError) throw updateError;
+
+      console.log(
+        `Appointment reminder email sent to ${recipientEmail}`
+      );
+
+    } catch (emailError) {
+      console.error(
+        'Appointment reminder email failed:',
+        emailError.message
+      );
+    }
+  }
 
   return newNotifications.length;
 }
+
 
 // Fetch appointments for one patient
 async function fetchUpcomingAppointments(userId = null) {
@@ -159,12 +306,11 @@ export async function generateDueReminders(userId) {
   return processAppointments(appointments);
 }
 
-// Automatically check reminders for all patients
-export async function generateDueRemindersForAllPatients() {
+// Automatically check all patients' two-minute reminders
+export async function generateTwoMinuteRemindersForAllPatients() {
   const appointments = await fetchUpcomingAppointments();
 
   if (appointments.length === 0) {
-    console.log('No appointments found for reminder checking.');
     return 0;
   }
 
