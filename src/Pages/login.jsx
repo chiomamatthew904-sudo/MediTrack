@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 // IMPORT YOUR LOCAL PROJECT ASSETS
-import medimg from '../assets/medimg.jpg';
+import medimg from '../assets/medilogo2.jpg';
 import doctorHeroImg from '../assets/doclog3.jpg';
 
 // IMPORT SUPABASE CLIENT
@@ -96,6 +96,11 @@ export default function Login() {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
       });
+
+      console.log('Login session check:', {
+      hasSession: Boolean(data?.session),
+      hasAccessToken: Boolean(data?.session?.access_token)
+     });
 
       if (error) {
         const emailUnconfirmed =

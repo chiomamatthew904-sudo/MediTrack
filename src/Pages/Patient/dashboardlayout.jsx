@@ -17,7 +17,7 @@ import { useNotifications } from '../../context/notificationcontext';
 import { useProfile } from '../../context/profilecontext';
 
 // Import local project assets
-import medimg from '../../assets/medimg.jpg';
+import medimg from '../../assets/medilogo2.jpg';
 
 
 export default function DashboardLayout() {

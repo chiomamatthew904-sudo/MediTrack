@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import medimg from "../assets/medimg.jpg";
+import medimg from "../assets/medilogo2.jpg";
 import {
   CalendarCheck,
   HeartPulse,

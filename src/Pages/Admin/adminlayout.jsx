@@ -14,7 +14,7 @@ import {
   Sun,
   Moon
 } from 'lucide-react';
-import medimg from '../../assets/medimg.jpg';
+import medimg from '../../assets/medilogo2.jpg';
 
 export default function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);

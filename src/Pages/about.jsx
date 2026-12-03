@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 // IMPORT YOUR LOCAL PROJECT ASSETS
-import medimg from '../assets/medimg.jpg';
+import medimg from '../assets/medilogo2.jpg';
 import docpaImg from '../assets/docpa1.jpg';
 import hospitalImg from '../assets/building.jpg';
 
