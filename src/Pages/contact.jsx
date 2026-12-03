@@ -92,11 +92,13 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      console.log('Contact form authentication:', {
-      isSignedIn: Boolean(session),
-      hasAccessToken: Boolean(session?.access_token)
+      const { data: storedSession } = await supabase.auth.getSession();
+  
+       console.log('Contact session details:', {
+       sessionExists: Boolean(storedSession.session),
+       userExists: Boolean(storedSession.session?.user),
+       accessTokenExists: Boolean(storedSession.session?.access_token),
+       currentDomain: window.location.hostname
      });
 
       const response = await fetch(
