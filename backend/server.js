@@ -75,10 +75,12 @@ const authenticatePatient = async (req, res, next) => {
       });
     }
 
-    if (!profile || profile.role !== 'patient') {
+      const userRole = profile?.role?.trim().toLowerCase();
+
+      if (!profile || userRole !== 'patient') {
       return res.status(403).json({
         success: false,
-        message: 'Only registered patients can use the AI Assistant.'
+        message: 'Only registered patient can access this feature.'
       });
     }
 
