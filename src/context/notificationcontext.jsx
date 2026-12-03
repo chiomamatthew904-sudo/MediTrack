@@ -28,6 +28,19 @@ function isYesterday(dateStr) {
 
 const NotificationContext = createContext();
 
+// Check whether the authenticated account is a patient
+async function isRegisteredPatient(userId) {
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return profile?.role?.trim().toLowerCase() === 'patient';
+}
+
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +59,7 @@ export function NotificationProvider({ children }) {
 
   // Fetch notifications belonging to the authenticated patient
 
-// Fetch the authenticated patient's notification settings
+ // Fetch reminder settings for authenticated patients only
 const fetchReminderSettings = async () => {
   try {
     const {
@@ -55,8 +68,11 @@ const fetchReminderSettings = async () => {
     } = await supabase.auth.getUser();
 
     if (authError) throw authError;
-
     if (!user) return;
+
+    const isPatient = await isRegisteredPatient(user.id);
+
+    if (!isPatient) return;
 
     const { data, error: settingsError } = await supabase
       .from('notification_settings')
@@ -91,10 +107,18 @@ const fetchReminderSettings = async () => {
 
       if (authError) throw authError;
 
-      if (!session?.access_token) {
-        setNotifications([]);
-        return;
-      }
+      if (!session?.access_token || !session?.user?.id) {
+      setNotifications([]);
+      return;
+    }
+
+      const isPatient = await isRegisteredPatient(session.user.id);
+
+     if (!isPatient) {
+     setNotifications([]);
+     setError(null);
+     return;
+    }
 
       const response = await fetch(`${API_BASE_URL}/api/notifications`, {
         headers: {
@@ -301,47 +325,85 @@ const subscribeToNotifications = (userId, accessToken) => {
       }
     };
 
-    // Listen for the initial session and future sign-ins
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+    // Listen for authentication changes
+const {
+  data: { subscription }
+} = supabase.auth.onAuthStateChange((event, session) => {
 
-        if (session?.user?.id) {
-       subscribeToNotifications(
-       session.user.id,
-       session.access_token
-     );
-    }
-        // Run after the auth callback has finished
-        setTimeout(() => {
-          if (isMounted) {
-            checkRemindersAndRefresh(session);
-          }
-        }, 0);
+  if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+
+    setTimeout(async () => {
+      if (!isMounted) return;
+
+      if (!session?.user?.id) {
+        setNotifications([]);
+        setLoading(false);
+        return;
       }
 
-     if (event === 'SIGNED_OUT') {
-  if (notificationChannel) {
-    supabase.removeChannel(notificationChannel);
-    notificationChannel = null;
+      try {
+        const isPatient = await isRegisteredPatient(session.user.id);
+
+        if (!isMounted) return;
+
+        // Administrators should not use patient notification services
+        if (!isPatient) {
+
+          if (notificationChannel) {
+            supabase.removeChannel(notificationChannel);
+            notificationChannel = null;
+          }
+
+          setNotifications([]);
+          setError(null);
+          setLoading(false);
+
+          return;
+        }
+
+        // Patient-only operations
+        subscribeToNotifications(
+          session.user.id,
+          session.access_token
+        );
+
+        await checkRemindersAndRefresh(session);
+
+      } catch (err) {
+        console.error('Notification initialization error:', err);
+
+        if (isMounted) {
+          setError(err.message);
+          setLoading(false);
+        }
+      }
+
+    }, 0);
   }
 
-  setNotifications([]);
-  setLoading(false);
-}
+  if (event === 'SIGNED_OUT') {
 
-    });
+    if (notificationChannel) {
+      supabase.removeChannel(notificationChannel);
+      notificationChannel = null;
+    }
 
-   return () => {
-  isMounted = false;
-  subscription.unsubscribe();
+    setNotifications([]);
+    setError(null);
+    setLoading(false);
+  }
 
-  if (notificationChannel) {
+  });
+
+    return () => {
+    isMounted = false;
+    subscription.unsubscribe();
+
+    if (notificationChannel) {
     supabase.removeChannel(notificationChannel);
     notificationChannel = null;
-  }
-};
+   }
+  };
 
   }, [fetchNotifications]);
 
