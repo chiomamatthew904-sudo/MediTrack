@@ -93,6 +93,10 @@ export default function Contact() {
 
     try {
       const { data: storedSession } = await supabase.auth.getSession();
+
+      if (sessionError) {
+      throw sessionError;
+   }
   
        console.log('Contact session details:', {
        sessionExists: Boolean(storedSession.session),
