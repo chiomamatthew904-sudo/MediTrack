@@ -94,6 +94,11 @@ export default function Contact() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
 
+      console.log('Contact form authentication:', {
+      isSignedIn: Boolean(session),
+      hasAccessToken: Boolean(session?.access_token)
+     });
+
       const response = await fetch(
         `${API_BASE_URL}/api/contact-enquiries`,
         {
