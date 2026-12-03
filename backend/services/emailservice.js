@@ -40,20 +40,43 @@ function getSenderName() {
   return stripped || 'MediTrack Support';
 }
 
-async function deliverEmail({ to, subject, text, html, replyTo }) {
+ async function deliverEmail({ to, subject, text, html, replyTo }) {
   const transporter = getTransporter();
 
-  return transporter.sendMail({
-    from: {
-      name: getSenderName(),
-      address: process.env.EMAIL_USER
-    },
-    to,
-    subject,
-    text,
-    html,
-    replyTo
-  });
+  const startTime = Date.now();
+
+  console.log('Starting email delivery...');
+
+  try {
+    const info = await transporter.sendMail({
+      from: {
+        name: getSenderName(),
+        address: process.env.EMAIL_USER
+      },
+      to,
+      subject,
+      text,
+      html,
+      replyTo
+    });
+
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+
+    console.log('Email accepted by SMTP server.');
+    console.log('Email delivery operation took:', duration, 'seconds');
+    console.log('Message ID:', info.messageId);
+    console.log('SMTP response:', info.response);
+
+    return info;
+
+  } catch (error) {
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+
+    console.error('Email delivery failed after:', duration, 'seconds');
+    console.error('Email error:', error.message);
+
+    throw error;
+  }
 }
 
 // Send Supabase authentication emails

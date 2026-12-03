@@ -72,118 +72,116 @@ export default function Login() {
     return newErrors;
   };
 
-  
-const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  const validationErrors = validateForm();
+    const validationErrors = validateForm();
 
-  if (Object.keys(validationErrors).length > 0) {
-    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setSuccessMessage('');
+      return;
+    }
+
+    setErrors({});
+    setIsLoading(true);
     setSuccessMessage('');
-    return;
-  }
+    setCanResendConfirmation(false);
+    setConfirmationMessage('');
+    setConfirmationError('');
 
-  setErrors({});
-  setIsLoading(true);
-  setSuccessMessage('');
-  setCanResendConfirmation(false);
-  setConfirmationMessage('');
-  setConfirmationError('');
-
-  try {
-    // Sign in with Supabase
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: formData.email.trim().toLowerCase(),
-      password: formData.password,
-    });
-
-    if (error) {
-      const emailUnconfirmed =
-        error.code === 'email_not_confirmed' ||
-        error.message.toLowerCase().includes('email not confirmed');
-
-      setErrors({
-        password: emailUnconfirmed
-          ? 'Please confirm your email address before signing in.'
-          : error.message
+    try {
+      // Sign in with Supabase
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
       });
-      setCanResendConfirmation(emailUnconfirmed);
-      setIsLoading(false);
-      return;
-    }
 
-    // Retrieve the user's actual role from the profiles table
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .maybeSingle();
+      if (error) {
+        const emailUnconfirmed =
+          error.code === 'email_not_confirmed' ||
+          error.message.toLowerCase().includes('email not confirmed');
 
-    if (profileError || !profile) {
-      await supabase.auth.signOut();
-      setErrors({ password: 'Unable to verify your account role. Please try again.' });
-      setIsLoading(false);
-      return;
-    }
-
-    // Redirect based on the user's role
-    const userRole = profile.role?.trim().toLowerCase();
-
-    const destination =
-      userRole === 'admin' ? '/admin/dashboard' : '/dashboard';
-
-    setSuccessMessage('Login successful! Redirecting...');
-
-    setTimeout(() => {
-      setIsLoading(false);
-      navigate(destination);
-    }, 1000);
-
-  } catch (err) {
-    console.error('Unexpected error during login:', err);
-    setErrors({ password: 'An unexpected error occurred. Please try again.' });
-    setIsLoading(false);
-  }
-};
-
-const handleResendConfirmation = async () => {
-  setIsResendingConfirmation(true);
-  setConfirmationMessage('');
-  setConfirmationError('');
-
-  try {
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: formData.email.trim().toLowerCase(),
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`
+        setErrors({
+          password: emailUnconfirmed
+            ? 'Please confirm your email address before signing in.'
+            : error.message
+        });
+        setCanResendConfirmation(emailUnconfirmed);
+        setIsLoading(false);
+        return;
       }
-    });
 
-    if (error) throw error;
+      // Retrieve the user's actual role from the profiles table
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .maybeSingle();
 
-    setConfirmationMessage(
-      'If this account still needs confirmation, a new link will be sent. Check your inbox and spam folder.'
-    );
-  } catch (error) {
-    console.error('Unable to resend confirmation email:', error);
-    setConfirmationError(
-      error.message || 'Unable to resend the confirmation email. Please try again.'
-    );
-  } finally {
-    setIsResendingConfirmation(false);
-  }
-};
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setErrors({ password: 'Unable to verify your account role. Please try again.' });
+        setIsLoading(false);
+        return;
+      }
 
+      // Redirect based on the user's role
+      const userRole = profile.role?.trim().toLowerCase();
+
+      const destination =
+        userRole === 'admin' ? '/admin/dashboard' : '/dashboard';
+
+      setSuccessMessage('Login successful! Redirecting...');
+
+      setTimeout(() => {
+        setIsLoading(false);
+        navigate(destination);
+      }, 1000);
+
+    } catch (err) {
+      console.error('Unexpected error during login:', err);
+      setErrors({ password: 'An unexpected error occurred. Please try again.' });
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setIsResendingConfirmation(true);
+    setConfirmationMessage('');
+    setConfirmationError('');
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: formData.email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`
+        }
+      });
+
+      if (error) throw error;
+
+      setConfirmationMessage(
+        'If this account still needs confirmation, a new link will be sent. Check your inbox and spam folder.'
+      );
+    } catch (error) {
+      console.error('Unable to resend confirmation email:', error);
+      setConfirmationError(
+        error.message || 'Unable to resend the confirmation email. Please try again.'
+      );
+    } finally {
+      setIsResendingConfirmation(false);
+    }
+  };
 
   return (
     <div className="login-page-wrapper">
       <div className="login-split-container">
-        
+
         {/* LEFT SECTION – HERO COVER IMAGE WITH OVERLAY TEXT */}
-        <div 
-          className="login-hero-section" 
+        <div
+          className="login-hero-section"
           style={{ backgroundImage: `url(${doctorHeroImg})` }}
         >
           {/* Dark overlay to ensure text is readable over the photo */}
@@ -233,7 +231,7 @@ const handleResendConfirmation = async () => {
         {/* RIGHT SECTION – LOGIN FORM */}
         <div className="login-form-section">
           <div className="login-card">
-            
+
             <div className="form-header">
               <h2 className="sign-in-heading">Sign In</h2>
               <p className="sign-in-subtext">Enter your details to access your account.</p>
@@ -246,13 +244,13 @@ const handleResendConfirmation = async () => {
             )}
 
             <form onSubmit={handleSubmit} className="auth-form" noValidate autoComplete="on">
-              
+
               {/* Email Address Field */}
               <div className="form-group">
                 <label htmlFor="email">Email Address</label>
                 <div className="input-with-icon">
                   <Mail size={18} className="input-prefix-icon" />
-                  
+
                   <input
                     type="email"
                     id="email"
@@ -361,11 +359,13 @@ const handleResendConfirmation = async () => {
 
       {/* STYLES */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         * {
           box-sizing: border-box;
           margin: 0;
           padding: 0;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         .back-home-link {
@@ -376,7 +376,7 @@ const handleResendConfirmation = async () => {
           text-decoration: none;
           font-size: 13px;
           font-weight: 600;
-          margin-bottom: 100px;
+          margin-bottom: 150px;
           position: relative;
           z-index: 3;
           opacity: 0.9;
@@ -413,13 +413,14 @@ const handleResendConfirmation = async () => {
         /* LEFT SECTION - FULL COVER BACKGROUND PHOTO WITH OVERLAY */
         .login-hero-section {
           background-size: cover;
-          background-position: center;
+          background-position: center top;
           background-repeat: no-repeat;
-          padding: 30px 40px;
+          padding: 32px 40px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           position: relative;
+          min-height: 520px;
         }
 
         .hero-overlay-tint {
@@ -448,17 +449,18 @@ const handleResendConfirmation = async () => {
         }
 
         .hero-title {
-          font-size: clamp(32px, 3.8vw, 44px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(36px, 4vw, 48px);
+          font-weight: 600;
           color: #FFFFFF;
-          line-height: 1.15;
+          line-height: 1.12;
           margin-bottom: 12px;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.025em;
         }
 
         .hero-desc {
           font-size: 15px;
-          line-height: 1.6;
+          line-height: 1.65;
           color: #E2E8F0;
           margin-bottom: 30px;
           max-width: 420px;
@@ -495,7 +497,7 @@ const handleResendConfirmation = async () => {
         /* RIGHT SECTION - LOGIN FORM */
         .login-form-section {
           background: #FFFFFF;
-          padding: 30px 40px;
+          padding: 36px 40px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -508,12 +510,13 @@ const handleResendConfirmation = async () => {
 
         .form-header {
           text-align: center;
-          margin-bottom: 20px;
+          margin-bottom: 22px;
         }
 
         .sign-in-heading {
-          font-size: 26px;
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 32px;
+          font-weight: 600;
           color: #0F2926;
           margin-bottom: 4px;
           letter-spacing: -0.02em;
@@ -724,129 +727,111 @@ const handleResendConfirmation = async () => {
           text-decoration: underline;
         }
 
+        /* ==================================
+           DARK MODE - LOGIN PAGE
+        ================================== */
 
+        html[data-theme="dark"] .login-page-wrapper {
+          background: #102222;
+        }
 
+        html[data-theme="dark"] .login-split-container {
+          background: #172B2B;
+          border-color: #294343;
+          box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+        }
 
-/* ==================================
-   DARK MODE - LOGIN PAGE
-================================== */
+        html[data-theme="dark"] .login-hero-section {
+          background-color: #123D39;
+        }
 
-html[data-theme="dark"] .login-page-wrapper {
-  background: #102222;
-}
+        html[data-theme="dark"] .login-form-section {
+          background: #172B2B;
+        }
 
-/* Main login container */
-html[data-theme="dark"] .login-split-container {
-  background: #172B2B;
-  border-color: #294343;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
-}
+        html[data-theme="dark"] .sign-in-heading {
+          color: #F1F5F9;
+        }
 
-/* Keep the hero image and overlay unchanged */
-html[data-theme="dark"] .login-hero-section {
-  background-color: #123D39;
-}
+        html[data-theme="dark"] .sign-in-subtext {
+          color: #A7B8B8;
+        }
 
-/* Login form section */
-html[data-theme="dark"] .login-form-section {
-  background: #172B2B;
-}
+        html[data-theme="dark"] .form-group label {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .sign-in-heading {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .input-with-icon input {
+          background: #203838;
+          border-color: #345050;
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .sign-in-subtext {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .input-with-icon input::placeholder {
+          color: #94A3B8;
+        }
 
-/* Form labels */
-html[data-theme="dark"] .form-group label {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .input-with-icon input:focus {
+          background: #294343;
+          border-color: #0D9488;
+          box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+        }
 
-/* Input fields */
-html[data-theme="dark"] .input-with-icon input {
-  background: #203838;
-  border-color: #345050;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .input-prefix-icon {
+          color: #94A3B8;
+        }
 
-html[data-theme="dark"] .input-with-icon input::placeholder {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .password-toggle-btn {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .input-with-icon input:focus {
-  background: #294343;
-  border-color: #0D9488;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
-}
+        html[data-theme="dark"] .checkbox-label {
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .input-prefix-icon {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .checkbox-label input[type="checkbox"] {
+          accent-color: #0D9488;
+        }
 
-html[data-theme="dark"] .password-toggle-btn {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .forgot-password-link,
+        html[data-theme="dark"] .create-account-prompt a {
+          color: #5EEAD4;
+        }
 
-/* Remember me and forgot password */
-html[data-theme="dark"] .checkbox-label {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .forgot-password-link:hover {
+          color: #99F6E4;
+        }
 
-html[data-theme="dark"] .checkbox-label input[type="checkbox"] {
-  accent-color: #0D9488;
-}
+        html[data-theme="dark"] .btn-signin {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .forgot-password-link,
-html[data-theme="dark"] .create-account-prompt a {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .btn-signin:hover {
+          background: #0F766E;
+        }
 
-html[data-theme="dark"] .forgot-password-link:hover {
-  color: #99F6E4;
-}
+        html[data-theme="dark"] .auth-divider {
+          color: #94A3B8;
+        }
 
-/* Sign-in button */
-html[data-theme="dark"] .btn-signin {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .auth-divider::before,
+        html[data-theme="dark"] .auth-divider::after {
+          border-bottom-color: #345050;
+        }
 
-html[data-theme="dark"] .btn-signin:hover {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .auth-divider span {
+          background: #172B2B;
+        }
 
-/* Divider */
-html[data-theme="dark"] .auth-divider {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .create-account-prompt {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .auth-divider::before,
-html[data-theme="dark"] .auth-divider::after {
-  border-bottom-color: #345050;
-}
-
-html[data-theme="dark"] .auth-divider span {
-  background: #172B2B;
-}
-
-/* Create account prompt */
-html[data-theme="dark"] .create-account-prompt {
-  color: #A7B8B8;
-}
-
-/* Success message */
-html[data-theme="dark"] .success-alert {
-  background: #164E45;
-  border-color: #0D9488;
-  color: #99F6E4;
-}
-
-/* Preserve visible validation error colours */
-
-
-
+        html[data-theme="dark"] .success-alert {
+          background: #164E45;
+          border-color: #0D9488;
+          color: #99F6E4;
+        }
 
         /* RESPONSIVE MEDIA QUERIES */
         @media (max-width: 992px) {
@@ -857,7 +842,11 @@ html[data-theme="dark"] .success-alert {
 
           .login-hero-section {
             padding: 40px 30px;
-            min-height: 350px;
+            min-height: 360px;
+          }
+
+          .back-home-link {
+            margin-bottom: 150px;
           }
 
           .login-form-section {

@@ -184,10 +184,10 @@ export default function GetStarted() {
   return (
     <div className="register-page-wrapper">
       <div className="register-split-container">
-        
+
         {/* LEFT SECTION – HERO COVER IMAGE WITH OVERLAY TEXT */}
-        <div 
-          className="register-hero-section" 
+        <div
+          className="register-hero-section"
           style={{ backgroundImage: `url(${doctorHeroImg})` }}
         >
           <div className="hero-overlay-tint"></div>
@@ -198,9 +198,9 @@ export default function GetStarted() {
             </Link>
           </div>
 
-        <Link to="/" className="back-home-link"> 
-        <ArrowRight size={16} /> Back to Home 
-        </Link>
+          <Link to="/" className="back-home-link">
+            <ArrowRight size={16} /> Back to Home
+          </Link>
 
           <div className="hero-content">
             <h1 className="hero-title">Get Started with MediTrack</h1>
@@ -236,7 +236,7 @@ export default function GetStarted() {
         {/* RIGHT SECTION – REGISTRATION FORM / CONFIRMATION STATE */}
         <div className="register-form-section">
           <div className="register-card">
-            
+
             {isSubmitted ? (
               <div className="signup-confirmation-backdrop">
                 <section
@@ -307,12 +307,12 @@ export default function GetStarted() {
                 </div>
 
                 <form
-                onSubmit={handleSubmit}
-                className="auth-form"
-                noValidate
-                autoComplete="on"
+                  onSubmit={handleSubmit}
+                  className="auth-form"
+                  noValidate
+                  autoComplete="on"
                 >
-                  
+
                   {/* First Name & Last Name Row */}
                   <div className="form-row">
                     <div className="form-group">
@@ -326,7 +326,7 @@ export default function GetStarted() {
                           placeholder="Enter first name"
                           value={formData.firstName}
                           onChange={handleInputChange}
-                           autoComplete="off"
+                          autoComplete="off"
                         />
                       </div>
                       {errors.firstName && <span className="error-text">{errors.firstName}</span>}
@@ -342,7 +342,7 @@ export default function GetStarted() {
                         value={formData.lastName}
                         onChange={handleInputChange}
                         className="standalone-input"
-                         autoComplete="off"
+                        autoComplete="off"
                       />
                       {errors.lastName && <span className="error-text">{errors.lastName}</span>}
                     </div>
@@ -353,17 +353,17 @@ export default function GetStarted() {
                     <label htmlFor="email">Email Address</label>
                     <div className="input-with-icon">
                       <Mail size={18} className="input-prefix-icon" />
-                     <input
-                     type="email"
-                     id="email"
-                     name="email"
-                     placeholder="Enter your email address"
-                     value={formData.email}
-                     onChange={handleInputChange}
-                     autoComplete="email"
-                     autoCapitalize="none"
-                     spellCheck={false}
-                     />
+                      <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                      />
                     </div>
                     {errors.email && <span className="error-text">{errors.email}</span>}
                   </div>
@@ -446,8 +446,8 @@ export default function GetStarted() {
                         checked={formData.agreeTerms}
                         onChange={handleInputChange}
                       />
-                     <span>
-                       I agree to the <Link to="/terms">Terms of Service</Link> and{" "}
+                      <span>
+                        I agree to the <Link to="/terms">Terms of Service</Link> and{" "}
                         <Link to="/privacy">Privacy Policy</Link>.
                       </span>
                     </label>
@@ -481,11 +481,13 @@ export default function GetStarted() {
 
       {/* STYLES */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         * {
           box-sizing: border-box;
           margin: 0;
           padding: 0;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         .back-home-link {
@@ -504,7 +506,7 @@ export default function GetStarted() {
         }
 
         .back-home-link:hover {
-           opacity: 1;
+          opacity: 1;
         }
 
         .register-page-wrapper {
@@ -533,13 +535,14 @@ export default function GetStarted() {
         /* LEFT SECTION - COVER HERO PHOTO WITH OVERLAY */
         .register-hero-section {
           background-size: cover;
-          background-position: center;
+          background-position: center top;
           background-repeat: no-repeat;
-          padding: 30px 40px;
+          padding: 32px 40px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           position: relative;
+          min-height: 540px;
         }
 
         .hero-overlay-tint {
@@ -568,17 +571,18 @@ export default function GetStarted() {
         }
 
         .hero-title {
-          font-size: clamp(32px, 3.8vw, 44px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(34px, 4vw, 46px);
+          font-weight: 600;
           color: #FFFFFF;
-          line-height: 1.15;
+          line-height: 1.12;
           margin-bottom: 12px;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.025em;
         }
 
         .hero-desc {
           font-size: 15px;
-          line-height: 1.6;
+          line-height: 1.65;
           color: #E2E8F0;
           margin-bottom: 30px;
           max-width: 420px;
@@ -615,7 +619,7 @@ export default function GetStarted() {
         /* RIGHT SECTION - REGISTRATION FORM */
         .register-form-section {
           background: #FFFFFF;
-          padding: 30px 40px;
+          padding: 32px 40px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -628,19 +632,20 @@ export default function GetStarted() {
 
         .form-header {
           text-align: center;
-          margin-bottom: 16px;
+          margin-bottom: 18px;
         }
 
         .create-heading {
-          font-size: 24px;
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 30px;
+          font-weight: 600;
           color: #0F2926;
-          margin-bottom: 2px;
+          margin-bottom: 3px;
           letter-spacing: -0.02em;
         }
 
         .create-subtext {
-          font-size: 12px;
+          font-size: 12.5px;
           color: #4A6360;
         }
 
@@ -817,11 +822,6 @@ export default function GetStarted() {
           text-align: center;
         }
 
-        .confirmation-box {
-          text-align: center;
-          padding: 20px 10px;
-        }
-
         .confirmation-icon-circle {
           width: 70px;
           height: 70px;
@@ -838,8 +838,9 @@ export default function GetStarted() {
         }
 
         .confirmation-heading {
-          font-size: 24px;
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 28px;
+          font-weight: 600;
           color: #0F2926;
           margin-bottom: 10px;
         }
@@ -849,6 +850,10 @@ export default function GetStarted() {
           line-height: 1.6;
           color: #4A6360;
           margin-bottom: 24px;
+        }
+
+        .confirmation-actions {
+          margin-top: 16px;
         }
 
         .btn-back-login {
@@ -900,132 +905,117 @@ export default function GetStarted() {
           color: #DC2626;
         }
 
+        /* ==================================
+           DARK MODE - GET STARTED PAGE
+        ================================== */
 
+        html[data-theme="dark"] .register-page-wrapper {
+          background: #102222;
+        }
 
-/* ==================================
-   DARK MODE - GET STARTED PAGE
-================================== */
+        html[data-theme="dark"] .register-split-container {
+          background: #172B2B;
+          border-color: #294343;
+          box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+        }
 
-html[data-theme="dark"] .register-page-wrapper {
-  background: #102222;
-}
+        html[data-theme="dark"] .register-hero-section {
+          background-color: #123D39;
+        }
 
-/* Main registration container */
-html[data-theme="dark"] .register-split-container {
-  background: #172B2B;
-  border-color: #294343;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
-}
+        html[data-theme="dark"] .register-form-section {
+          background: #172B2B;
+        }
 
-/* Preserve hero image and overlay */
-html[data-theme="dark"] .register-hero-section {
-  background-color: #123D39;
-}
+        html[data-theme="dark"] .create-heading {
+          color: #F1F5F9;
+        }
 
-/* Registration form section */
-html[data-theme="dark"] .register-form-section {
-  background: #172B2B;
-}
+        html[data-theme="dark"] .create-subtext {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .create-heading {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .form-group label {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .create-subtext {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .input-with-icon input,
+        html[data-theme="dark"] .standalone-input {
+          background: #203838;
+          border-color: #345050;
+          color: #E2E8F0;
+        }
 
-/* Form labels */
-html[data-theme="dark"] .form-group label {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .input-with-icon input::placeholder,
+        html[data-theme="dark"] .standalone-input::placeholder {
+          color: #94A3B8;
+        }
 
-/* Input fields */
-html[data-theme="dark"] .input-with-icon input,
-html[data-theme="dark"] .standalone-input {
-  background: #203838;
-  border-color: #345050;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .input-with-icon input:focus,
+        html[data-theme="dark"] .standalone-input:focus {
+          background: #294343;
+          border-color: #0D9488;
+          box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+        }
 
-html[data-theme="dark"] .input-with-icon input::placeholder,
-html[data-theme="dark"] .standalone-input::placeholder {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .input-prefix-icon {
+          color: #94A3B8;
+        }
 
-html[data-theme="dark"] .input-with-icon input:focus,
-html[data-theme="dark"] .standalone-input:focus {
-  background: #294343;
-  border-color: #0D9488;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
-}
+        html[data-theme="dark"] .password-toggle-btn {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .input-prefix-icon {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .checkbox-label {
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .password-toggle-btn {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .checkbox-label input[type="checkbox"] {
+          accent-color: #0D9488;
+        }
 
-/* Terms and conditions */
-html[data-theme="dark"] .checkbox-label {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .checkbox-label a,
+        html[data-theme="dark"] .login-prompt a {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .checkbox-label input[type="checkbox"] {
-  accent-color: #0D9488;
-}
+        html[data-theme="dark"] .btn-register,
+        html[data-theme="dark"] .btn-back-login {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .checkbox-label a,
-html[data-theme="dark"] .login-prompt a {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .btn-register:hover,
+        html[data-theme="dark"] .btn-back-login:hover {
+          background: #0F766E;
+        }
 
-/* Registration button */
-html[data-theme="dark"] .btn-register,
-html[data-theme="dark"] .btn-back-login {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .login-prompt {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .btn-register:hover,
-html[data-theme="dark"] .btn-back-login:hover {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .confirmation-icon-circle {
+          background: #164E45;
+        }
 
-html[data-theme="dark"] .login-prompt {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .success-check-icon {
+          color: #5EEAD4;
+        }
 
-/* Confirmation screen */
-html[data-theme="dark"] .confirmation-icon-circle {
-  background: #164E45;
-}
+        html[data-theme="dark"] .confirmation-heading {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .success-check-icon {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .confirmation-subtext {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .confirmation-heading {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .signup-confirmation-modal {
+          background: #172B2B;
+        }
 
-html[data-theme="dark"] .confirmation-subtext {
-  color: #A7B8B8;
-}
-
-html[data-theme="dark"] .signup-confirmation-modal {
-  background: #172B2B;
-}
-
-html[data-theme="dark"] .confirmation-feedback {
-  color: #5EEAD4;
-}
-
-/* Preserve validation error colours */
-
-
-
+        html[data-theme="dark"] .confirmation-feedback {
+          color: #5EEAD4;
+        }
 
         /* RESPONSIVE MEDIA QUERIES */
         @media (max-width: 992px) {
@@ -1036,7 +1026,11 @@ html[data-theme="dark"] .confirmation-feedback {
 
           .register-hero-section {
             padding: 35px 24px;
-            min-height: 320px;
+            min-height: 340px;
+          }
+
+          .back-home-link {
+            margin-bottom: 150px;
           }
 
           .register-form-section {

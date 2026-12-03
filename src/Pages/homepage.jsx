@@ -96,8 +96,8 @@ export default function Home() {
             </div>
           </div>
 
-         {/* DASHBOARD PREVIEW */}
-        <div className="dashboard-preview">
+          {/* DASHBOARD PREVIEW */}
+          <div className="dashboard-preview">
             <div className="dashboard-sidebar">
               <div className="mini-logo">
                 <CalendarCheck size={20} />
@@ -358,7 +358,7 @@ export default function Home() {
 
       {/* STYLESHEET */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         * {
           box-sizing: border-box;
@@ -371,7 +371,7 @@ export default function Home() {
           min-height: 100vh;
           background: #F8FAF9;
           color: #1F2937;
-          font-family: 'Inter', sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
           overflow-x: hidden;
         }
 
@@ -488,12 +488,13 @@ export default function Home() {
         }
 
         .hero-title {
-          font-size: 48px;
-          line-height: 1.15;
-          font-weight: 700;
+          font-size: clamp(38px, 4.4vw, 52px);
+          line-height: 1.12;
+          font-weight: 600;
+          letter-spacing: -0.025em;
           text-align: left;
           width: 100%;
-          font-family: 'Manrope', sans-serif;
+          font-family: 'Newsreader', Georgia, serif;
           color: #123B3A;
           margin-bottom: 18px;
         }
@@ -636,8 +637,9 @@ export default function Home() {
         }
 
         .dashboard-top h3 {
-          font-family: 'Manrope', sans-serif;
-          font-size: 13px;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 15px;
+          font-weight: 600;
           margin-bottom: 4px;
         }
 
@@ -774,7 +776,7 @@ export default function Home() {
 
         .features-header {
           text-align: center;
-          max-width: 650px;
+          max-width: 660px;
           margin-bottom: 50px;
         }
 
@@ -788,11 +790,12 @@ export default function Home() {
         }
 
         .features-title {
-          font-family: 'Manrope', sans-serif;
-          font-size: clamp(28px, 3.5vw, 38px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(30px, 3.6vw, 42px);
+          font-weight: 600;
+          letter-spacing: -0.02em;
           color: #123B3A;
-          line-height: 1.2;
+          line-height: 1.15;
           margin-bottom: 14px;
         }
 
@@ -840,11 +843,11 @@ export default function Home() {
         }
 
         .feature-card h3 {
-          font-family: 'Manrope', sans-serif;
-          font-size: 18px;
-          font-weight: 700;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 21px;
+          font-weight: 600;
           color: #123B3A;
-          margin-bottom: 12px;
+          margin-bottom: 10px;
         }
 
         .feature-card p {
@@ -865,7 +868,7 @@ export default function Home() {
 
         .how-it-works-header {
           text-align: center;
-          max-width: 650px;
+          max-width: 660px;
           margin-bottom: 55px;
         }
 
@@ -879,11 +882,12 @@ export default function Home() {
         }
 
         .how-it-works-title {
-          font-family: 'Manrope', sans-serif;
-          font-size: clamp(28px, 3.5vw, 38px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(30px, 3.6vw, 42px);
+          font-weight: 600;
+          letter-spacing: -0.02em;
           color: #123B3A;
-          line-height: 1.2;
+          line-height: 1.15;
           margin-bottom: 14px;
         }
 
@@ -950,11 +954,11 @@ export default function Home() {
         }
 
         .step-item h3 {
-          font-family: 'Manrope', sans-serif;
-          font-size: 18px;
-          font-weight: 700;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 21px;
+          font-weight: 600;
           color: #123B3A;
-          margin-bottom: 10px;
+          margin-bottom: 8px;
         }
 
         .step-item p {
@@ -978,11 +982,12 @@ export default function Home() {
         }
 
         .cta-content h2 {
-          font-family: 'Manrope', sans-serif;
-          font-size: clamp(26px, 3.2vw, 36px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(28px, 3.4vw, 40px);
+          font-weight: 600;
+          letter-spacing: -0.02em;
           color: #FFFFFF;
-          line-height: 1.25;
+          line-height: 1.15;
           margin-bottom: 12px;
         }
 
@@ -1091,225 +1096,215 @@ export default function Home() {
           color: #087F6E;
         }
 
+        /* ==================================
+           DARK MODE - HOME PAGE
+        ================================== */
 
-/* ==================================
-   DARK MODE - HOME PAGE
-================================== */
+        html[data-theme="dark"] .home-page {
+          background: #102222;
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .home-page {
-  background: #102222;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .home-page .navbar {
+          background: #172B2B;
+          border-bottom-color: #294343;
+        }
 
-/* Navigation */
-html[data-theme="dark"] .home-page .navbar {
-  background: #172B2B;
-  border-bottom-color: #294343;
-}
+        html[data-theme="dark"] .home-page .nav-links a,
+        html[data-theme="dark"] .home-page .login-link-btn {
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .home-page .nav-links a,
-html[data-theme="dark"] .home-page .login-link-btn {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .home-page .nav-links a:hover,
+        html[data-theme="dark"] .home-page .login-link-btn:hover {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .nav-links a:hover,
-html[data-theme="dark"] .home-page .login-link-btn:hover {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .menu-toggle {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .home-page .menu-toggle {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .home-page .secondary-button {
+          background: #172B2B;
+          color: #5EEAD4;
+          border-color: #0D9488;
+        }
 
-html[data-theme="dark"] .home-page .secondary-button {
-  background: #172B2B;
-  color: #5EEAD4;
-  border-color: #0D9488;
-}
+        html[data-theme="dark"] .home-page .secondary-button:hover {
+          background: #203F3B;
+        }
 
-html[data-theme="dark"] .home-page .secondary-button:hover {
-  background: #203F3B;
-}
+        html[data-theme="dark"] .home-page .primary-button {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .home-page .primary-button {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .home-page .primary-button:hover {
+          background: #0F766E;
+        }
 
-html[data-theme="dark"] .home-page .primary-button:hover {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .home-page .nav-links {
+          background: #172B2B;
+          border-top-color: #294343;
+        }
 
-/* Mobile navigation menu */
-html[data-theme="dark"] .home-page .nav-links {
-  background: #172B2B;
-  border-top-color: #294343;
-}
+        html[data-theme="dark"] .home-page .hero {
+          background: linear-gradient(110deg, #123D39, #102222);
+        }
 
-/* Hero section */
-html[data-theme="dark"] .home-page .hero {
-  background: linear-gradient(110deg, #123D39, #102222);
-}
+        html[data-theme="dark"] .home-page .hero-title {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .home-page .hero-title {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .home-page .hero-title span {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .hero-title span {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .hero-description {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .home-page .hero-description {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .home-page .hero-label {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .hero-label {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .dashboard-preview {
+          background: #172B2B;
+          border-color: #345050;
+          box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+        }
 
-/* Dashboard preview */
-html[data-theme="dark"] .home-page .dashboard-preview {
-  background: #172B2B;
-  border-color: #345050;
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
-}
+        html[data-theme="dark"] .home-page .dashboard-preview:hover {
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+        }
 
-html[data-theme="dark"] .home-page .dashboard-preview:hover {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
-}
+        html[data-theme="dark"] .home-page .dashboard-sidebar {
+          background: #132E2D;
+          border-right-color: #345050;
+        }
 
-html[data-theme="dark"] .home-page .dashboard-sidebar {
-  background: #132E2D;
-  border-right-color: #345050;
-}
+        html[data-theme="dark"] .home-page .sidebar-item,
+        html[data-theme="dark"] .home-page .sidebar-settings {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .home-page .sidebar-item,
-html[data-theme="dark"] .home-page .sidebar-settings {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .home-page .sidebar-item.selected {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .sidebar-item.selected {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .dashboard-top {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .home-page .dashboard-top {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .home-page .dashboard-top p,
+        html[data-theme="dark"] .home-page .appointment-info p,
+        html[data-theme="dark"] .home-page .appointment-time {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .home-page .dashboard-top p,
-html[data-theme="dark"] .home-page .appointment-info p,
-html[data-theme="dark"] .home-page .appointment-time {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .home-page .appointment-card,
+        html[data-theme="dark"] .home-page .action-card {
+          background: #203838;
+          border-color: #345050;
+        }
 
-html[data-theme="dark"] .home-page .appointment-card,
-html[data-theme="dark"] .home-page .action-card {
-  background: #203838;
-  border-color: #345050;
-}
+        html[data-theme="dark"] .home-page .appointment-info h4,
+        html[data-theme="dark"] .home-page .quick-actions h4,
+        html[data-theme="dark"] .home-page .action-card span {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .home-page .appointment-info h4,
-html[data-theme="dark"] .home-page .quick-actions h4,
-html[data-theme="dark"] .home-page .action-card span {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .home-page .appointment-icon {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .appointment-icon {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .reminder-tag {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .reminder-tag {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .value-strip {
+          background: #132B2A;
+          border-bottom-color: #294343;
+        }
 
-/* Value strip */
-html[data-theme="dark"] .home-page .value-strip {
-  background: #132B2A;
-  border-bottom-color: #294343;
-}
+        html[data-theme="dark"] .home-page .value-item {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .home-page .value-item {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .home-page .value-divider {
+          background: #345050;
+        }
 
-html[data-theme="dark"] .home-page .value-divider {
-  background: #345050;
-}
+        html[data-theme="dark"] .home-page .key-features-section,
+        html[data-theme="dark"] .home-page .how-it-works-section {
+          background: #102222;
+        }
 
-/* Features section */
-html[data-theme="dark"] .home-page .key-features-section,
-html[data-theme="dark"] .home-page .how-it-works-section {
-  background: #102222;
-}
+        html[data-theme="dark"] .home-page .features-title,
+        html[data-theme="dark"] .home-page .how-it-works-title,
+        html[data-theme="dark"] .home-page .feature-card h3,
+        html[data-theme="dark"] .home-page .step-item h3 {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .home-page .features-title,
-html[data-theme="dark"] .home-page .how-it-works-title,
-html[data-theme="dark"] .home-page .feature-card h3,
-html[data-theme="dark"] .home-page .step-item h3 {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .home-page .features-subtitle,
+        html[data-theme="dark"] .home-page .how-it-works-subtitle,
+        html[data-theme="dark"] .home-page .feature-card p,
+        html[data-theme="dark"] .home-page .step-item p {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .home-page .features-subtitle,
-html[data-theme="dark"] .home-page .how-it-works-subtitle,
-html[data-theme="dark"] .home-page .feature-card p,
-html[data-theme="dark"] .home-page .step-item p {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .home-page .feature-card {
+          background: #172B2B;
+          border-color: #294343;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
 
-html[data-theme="dark"] .home-page .feature-card {
-  background: #172B2B;
-  border-color: #294343;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-}
+        html[data-theme="dark"] .home-page .feature-card:hover {
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
 
-html[data-theme="dark"] .home-page .feature-card:hover {
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-}
+        html[data-theme="dark"] .home-page .feature-icon-wrapper,
+        html[data-theme="dark"] .home-page .step-icon-circle {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .feature-icon-wrapper,
-html[data-theme="dark"] .home-page .step-icon-circle {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .home-page .step-arrow {
+          color: #64748B;
+        }
 
-html[data-theme="dark"] .home-page .step-arrow {
-  color: #64748B;
-}
+        html[data-theme="dark"] .home-page .cta-banner {
+          background: #0F766E;
+        }
 
-/* Call to action */
-html[data-theme="dark"] .home-page .cta-banner {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .home-page .footer {
+          background: #172B2B;
+          border-top-color: #294343;
+        }
 
-/* Footer */
-html[data-theme="dark"] .home-page .footer {
-  background: #172B2B;
-  border-top-color: #294343;
-}
+        html[data-theme="dark"] .home-page .footer-top {
+          border-bottom-color: #345050;
+        }
 
-html[data-theme="dark"] .home-page .footer-top {
-  border-bottom-color: #345050;
-}
+        html[data-theme="dark"] .home-page .footer-bottom,
+        html[data-theme="dark"] .home-page .footer-tagline {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .home-page .footer-bottom,
-html[data-theme="dark"] .home-page .footer-tagline {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .home-page .footer-socials a {
+          border-color: #345050;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .home-page .footer-socials a {
-  border-color: #345050;
-  color: #5EEAD4;
-}
-
-html[data-theme="dark"] .home-page .footer-socials a:hover {
-  background: #0D9488;
-  border-color: #0D9488;
-  color: #FFFFFF;
-}
-
+        html[data-theme="dark"] .home-page .footer-socials a:hover {
+          background: #0D9488;
+          border-color: #0D9488;
+          color: #FFFFFF;
+        }
 
         /* RESPONSIVE MEDIA QUERIES */
         @media (max-width: 900px) {

@@ -12,13 +12,15 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  HeartHandshake
+  HeartHandshake,
+  ShieldCheck,
+  CalendarCheck
 } from 'lucide-react';
 
 // IMPORT YOUR LOCAL PROJECT ASSETS
 import medimg from '../assets/medimg.jpg';
-import supportRepImg from '../assets/conhero.jpg'; 
-import contactHeartImg from '../assets/coheart.jpg';   
+import supportRepImg from '../assets/conhero.jpg';
+import contactHeartImg from '../assets/coheart.jpg';
 
 const API_BASE_URL = import.meta.env.PROD
   ? 'https://meditrack-4eos.onrender.com'
@@ -71,72 +73,68 @@ export default function Contact() {
     return newErrors;
   };
 
-   
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (isSubmitting || isSent) return;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmitting || isSent) return;
 
-  const validationErrors = validateForm();
+    const validationErrors = validateForm();
 
-  if (Object.keys(validationErrors).length > 0) {
-    setErrors(validationErrors);
-    setSuccessMessage('');
-    setErrorMessage('');
-    return;
-  }
-
-  setErrors({});
-  setSuccessMessage('');
-  setErrorMessage('');
-  setIsSubmitting(true);
-
-  try {
-    
-    const { data: { session } } = await supabase.auth.getSession();
-
-   const response = await fetch(
-  `${API_BASE_URL}/api/contact-enquiries`,
-  {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session?.access_token
-        ? { Authorization: `Bearer ${session.access_token}` }
-        : {})
-    },
-    body: JSON.stringify(formData),
-  }
-);
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || 'Unable to send your message.');
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setSuccessMessage('');
+      setErrorMessage('');
+      return;
     }
 
-    setSuccessMessage(
-      result.message || 'Thank you! Your message has been sent successfully.'
-    );
-    setIsSent(true);
+    setErrors({});
+    setSuccessMessage('');
+    setErrorMessage('');
+    setIsSubmitting(true);
 
-    setFormData({
-      fullName: '',
-      email: '',
-      subject: '',
-      message: '',
-    });
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
 
-  } catch (error) {
-    console.error('Contact form submission error:', error);
+      const response = await fetch(
+        `${API_BASE_URL}/api/contact-enquiries`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(session?.access_token
+              ? { Authorization: `Bearer ${session.access_token}` }
+              : {})
+          },
+          body: JSON.stringify(formData),
+        }
+      );
 
-    setErrorMessage(
-      error.message || 'Something went wrong. Please try again.'
-    );
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+      const result = await response.json();
 
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to send your message.');
+      }
+
+      setSuccessMessage(
+        result.message || 'Thank you! Your message has been sent successfully.'
+      );
+      setIsSent(true);
+
+      setFormData({
+        fullName: '',
+        email: '',
+        subject: '',
+        message: '',
+      });
+    } catch (error) {
+      console.error('Contact form submission error:', error);
+
+      setErrorMessage(
+        error.message || 'Something went wrong. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const faqs = [
     {
@@ -163,7 +161,6 @@ const handleSubmit = async (e) => {
 
   return (
     <div className="contact-page-wrapper">
-      
       {/* NAVBAR */}
       <header className="navbar">
         <div className="nav-brand">
@@ -214,9 +211,9 @@ const handleSubmit = async (e) => {
           </div>
 
           <div className="hero-image-wrapper">
-            <img 
-              src={supportRepImg} 
-              alt="Customer support representative" 
+            <img
+              src={supportRepImg}
+              alt="Customer support representative"
               className="hero-photo"
             />
           </div>
@@ -359,12 +356,40 @@ const handleSubmit = async (e) => {
               </form>
             </div>
 
-            <div className="form-image-box">
-              <img 
-                src={contactHeartImg} 
-                alt="Stethoscope and heart visual" 
-                className="side-visual-img"
-              />
+            {/* BACKGROUND IMAGE PANEL BESIDE CONTACT FORM */}
+            <div
+              className="form-bg-panel"
+              style={{ backgroundImage: `url(${contactHeartImg})` }}
+              role="img"
+              aria-label="Stethoscope and heart visual"
+            >
+              <div className="form-panel-overlay"></div>
+              <div className="form-panel-content">
+                <h3>Dedicated Patient Care Support</h3>
+                <p>
+                  Reach out whenever you need guidance with reminders, account access, or appointment tracking.
+                </p>
+                <div className="form-panel-highlights">
+                  <div className="panel-highlight-item">
+                    <span className="panel-highlight-icon">
+                      <CalendarCheck size={17} />
+                    </span>
+                    <span>Clear Appointment Guidance</span>
+                  </div>
+                  <div className="panel-highlight-item">
+                    <span className="panel-highlight-icon">
+                      <ShieldCheck size={17} />
+                    </span>
+                    <span>Confidential Enquiry Handling</span>
+                  </div>
+                  <div className="panel-highlight-item">
+                    <span className="panel-highlight-icon">
+                      <HeartHandshake size={17} />
+                    </span>
+                    <span>Responsive Healthcare Support</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -383,8 +408,8 @@ const handleSubmit = async (e) => {
               const isOpen = openFaqIndex === index;
               return (
                 <div key={index} className={`faq-item ${isOpen ? 'active' : ''}`}>
-                  <button 
-                    className="faq-question-btn" 
+                  <button
+                    className="faq-question-btn"
                     onClick={() => toggleFaq(index)}
                   >
                     <span>{faq.q}</span>
@@ -454,11 +479,13 @@ const handleSubmit = async (e) => {
 
       {/* STYLES */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         * {
           box-sizing: border-box;
           margin: 0;
           padding: 0;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         .contact-page-wrapper {
@@ -574,35 +601,46 @@ const handleSubmit = async (e) => {
           color: #087F6E;
         }
 
-        /* HERO - Clean layout without wrapper boxes */
+        /* HERO - Full-height clean visual framing */
         .contact-hero {
           width: 100%;
-          background: #FFFFFF;
-          padding: 60px 7%;
+          background: #F4FAF9;
+          padding: 0;
         }
 
         .hero-container {
-          max-width: 1200px;
+          max-width: 100%;
           margin: 0 auto;
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          align-items: center;
-          gap: 50px;
+          grid-template-columns: 1fr 1.05fr;
+          align-items: stretch;
+          gap: 0;
+        }
+
+        .hero-text-content {
+          padding: 72px 6% 72px 10%;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: flex-start;
         }
 
         .hero-title {
-          font-size: clamp(34px, 4.2vw, 48px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(38px, 4.4vw, 56px);
+          font-weight: 600;
           color: #0F2926;
-          line-height: 1.15;
+          line-height: 1.1;
           margin-bottom: 18px;
+          letter-spacing: -0.025em;
         }
 
         .hero-desc {
           font-size: 16px;
-          line-height: 1.6;
+          line-height: 1.65;
           color: #4A6360;
           margin-bottom: 28px;
+          max-width: 460px;
         }
 
         .btn-primary-pill {
@@ -620,20 +658,24 @@ const handleSubmit = async (e) => {
 
         .hero-image-wrapper {
           width: 100%;
-          display: flex;
-          justify-content: flex-end;
+          height: 100%;
+          min-height: 460px;
+          overflow: hidden;
         }
 
         .hero-photo {
           width: 100%;
-          max-width: 520px;
-          height: auto;
-          border-radius: 20px;
+          height: 100%;
+          min-height: 460px;
+          object-fit: cover;
+          object-position: center top;
+          display: block;
+          border-radius: 0;
         }
 
         /* INFO CARDS */
         .info-cards-section {
-          padding: 40px 7%;
+          padding: 56px 7% 40px 7%;
           background: #FFFFFF;
         }
 
@@ -665,8 +707,9 @@ const handleSubmit = async (e) => {
         }
 
         .info-card-content h3 {
-          font-size: 16px;
-          font-weight: 700;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 20px;
+          font-weight: 600;
           color: #0F2926;
           margin-bottom: 4px;
         }
@@ -684,10 +727,18 @@ const handleSubmit = async (e) => {
         }
 
         .form-card-wrapper {
+          background: #FFFFFF;
+          border: 1px solid #E1F0EE;
+          border-radius: 24px;
+          box-shadow: 0 18px 40px rgba(8, 127, 110, 0.08);
           display: grid;
           grid-template-columns: 1.1fr 0.9fr;
-          gap: 40px;
-          align-items: center;
+          align-items: stretch;
+          overflow: hidden;
+        }
+
+        .form-box {
+          padding: 36px 40px;
         }
 
         .form-box-header {
@@ -705,9 +756,12 @@ const handleSubmit = async (e) => {
         }
 
         .section-heading {
-          font-size: clamp(24px, 2.5vw, 32px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(28px, 3vw, 38px);
+          font-weight: 600;
           color: #0F2926;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
         }
 
         .form-subtext {
@@ -825,17 +879,75 @@ const handleSubmit = async (e) => {
           }
         }
 
-        .form-image-box {
-          width: 100%;
+        /* BACKGROUND IMAGE PANEL BESIDE CONTACT FORM */
+        .form-bg-panel {
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          padding: 36px;
           display: flex;
-          justify-content: center;
+          flex-direction: column;
+          justify-content: flex-end;
+          position: relative;
+          min-height: 440px;
         }
 
-        .side-visual-img {
-          width: 100%;
-          max-width: 480px;
-          height: auto;
-          border-radius: 20px;
+        .form-panel-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(135deg, rgba(8, 127, 110, 0.85) 0%, rgba(15, 41, 38, 0.9) 100%);
+          z-index: 1;
+        }
+
+        .form-panel-content {
+          position: relative;
+          z-index: 2;
+          color: #FFFFFF;
+        }
+
+        .form-panel-content h3 {
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(24px, 2.5vw, 32px);
+          font-weight: 600;
+          line-height: 1.15;
+          margin-bottom: 10px;
+          color: #FFFFFF;
+        }
+
+        .form-panel-content p {
+          font-size: 14px;
+          line-height: 1.6;
+          color: #E2E8F0;
+          margin-bottom: 24px;
+          max-width: 380px;
+        }
+
+        .form-panel-highlights {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .panel-highlight-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          font-size: 13.5px;
+          font-weight: 600;
+          color: #FFFFFF;
+        }
+
+        .panel-highlight-icon {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          background: #FFFFFF;
+          color: #087F6E;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
         }
 
         /* FAQ */
@@ -908,8 +1020,9 @@ const handleSubmit = async (e) => {
         }
 
         .help-banner-text h2 {
-          font-size: 26px;
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 30px;
+          font-weight: 600;
           color: #FFFFFF;
           margin-bottom: 4px;
         }
@@ -989,172 +1102,172 @@ const handleSubmit = async (e) => {
           color: #FF4D4D;
         }
 
+        /* ==================================
+           DARK MODE - CONTACT PAGE
+        ================================== */
 
+        html[data-theme="dark"] .contact-page-wrapper {
+          background: #102222;
+          color: #E2E8F0;
+        }
 
-/* ==================================
-   DARK MODE - CONTACT PAGE
-================================== */
+        html[data-theme="dark"] .contact-page-wrapper .navbar {
+          background: #172B2B;
+          border-bottom-color: #294343;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper {
-  background: #102222;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .contact-page-wrapper .nav-links a,
+        html[data-theme="dark"] .contact-page-wrapper .mobile-dropdown-menu a {
+          color: #CBD5E1;
+        }
 
-/* Navigation */
-html[data-theme="dark"] .contact-page-wrapper .navbar {
-  background: #172B2B;
-  border-bottom-color: #294343;
-}
+        html[data-theme="dark"] .contact-page-wrapper .nav-links a:hover,
+        html[data-theme="dark"] .contact-page-wrapper .nav-links a.active {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .nav-links a,
-html[data-theme="dark"] .contact-page-wrapper .mobile-dropdown-menu a {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .contact-page-wrapper .mobile-menu-btn {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .nav-links a:hover,
-html[data-theme="dark"] .contact-page-wrapper .nav-links a.active {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .contact-page-wrapper .mobile-dropdown-menu {
+          background: #172B2B;
+          border-bottom-color: #294343;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .mobile-menu-btn {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .contact-page-wrapper .btn-get-started,
+        html[data-theme="dark"] .contact-page-wrapper .btn-primary-pill,
+        html[data-theme="dark"] .contact-page-wrapper .btn-submit {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .mobile-dropdown-menu {
-  background: #172B2B;
-  border-bottom-color: #294343;
-}
+        html[data-theme="dark"] .contact-page-wrapper .contact-hero {
+          background: linear-gradient(110deg, #123D39, #102222);
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .btn-get-started,
-html[data-theme="dark"] .contact-page-wrapper .btn-primary-pill,
-html[data-theme="dark"] .contact-page-wrapper .btn-submit {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .contact-page-wrapper .info-cards-section,
+        html[data-theme="dark"] .contact-page-wrapper .contact-form-section,
+        html[data-theme="dark"] .contact-page-wrapper .additional-help-section {
+          background: #102222;
+        }
 
-/* Hero */
-html[data-theme="dark"] .contact-page-wrapper .contact-hero,
-html[data-theme="dark"] .contact-page-wrapper .info-cards-section,
-html[data-theme="dark"] .contact-page-wrapper .contact-form-section,
-html[data-theme="dark"] .contact-page-wrapper .additional-help-section {
-  background: #102222;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-card-wrapper {
+          background: #172B2B;
+          border-color: #294343;
+          box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .hero-title,
-html[data-theme="dark"] .contact-page-wrapper .section-heading,
-html[data-theme="dark"] .contact-page-wrapper .info-card-content h3,
-html[data-theme="dark"] .contact-page-wrapper .form-group label {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-bg-panel {
+          background-color: #123D39;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .hero-desc,
-html[data-theme="dark"] .contact-page-wrapper .form-subtext,
-html[data-theme="dark"] .contact-page-wrapper .info-card-content p {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .contact-page-wrapper .hero-title,
+        html[data-theme="dark"] .contact-page-wrapper .section-heading,
+        html[data-theme="dark"] .contact-page-wrapper .info-card-content h3,
+        html[data-theme="dark"] .contact-page-wrapper .form-group label {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .badge-pill {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .contact-page-wrapper .hero-desc,
+        html[data-theme="dark"] .contact-page-wrapper .form-subtext,
+        html[data-theme="dark"] .contact-page-wrapper .info-card-content p {
+          color: #A7B8B8;
+        }
 
-/* Information cards */
-html[data-theme="dark"] .contact-page-wrapper .info-card {
-  background: #172B2B;
-  border-color: #294343;
-}
+        html[data-theme="dark"] .contact-page-wrapper .badge-pill {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .info-icon-circle {
-  background: #203F3B;
-}
+        html[data-theme="dark"] .contact-page-wrapper .info-card {
+          background: #172B2B;
+          border-color: #294343;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .teal-icon {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .contact-page-wrapper .info-icon-circle {
+          background: #203F3B;
+        }
 
-/* Contact form */
-html[data-theme="dark"] .contact-page-wrapper .form-group input,
-html[data-theme="dark"] .contact-page-wrapper .form-group select,
-html[data-theme="dark"] .contact-page-wrapper .form-group textarea {
-  background: #203838;
-  border-color: #345050;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .contact-page-wrapper .teal-icon {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .form-group input::placeholder,
-html[data-theme="dark"] .contact-page-wrapper .form-group textarea::placeholder {
-  color: #94A3B8;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-group input,
+        html[data-theme="dark"] .contact-page-wrapper .form-group select,
+        html[data-theme="dark"] .contact-page-wrapper .form-group textarea {
+          background: #203838;
+          border-color: #345050;
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .form-group input:focus,
-html[data-theme="dark"] .contact-page-wrapper .form-group select:focus,
-html[data-theme="dark"] .contact-page-wrapper .form-group textarea:focus {
-  background: #294343;
-  border-color: #0D9488;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-group input::placeholder,
+        html[data-theme="dark"] .contact-page-wrapper .form-group textarea::placeholder {
+          color: #94A3B8;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .form-group select option {
-  background: #172B2B;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-group input:focus,
+        html[data-theme="dark"] .contact-page-wrapper .form-group select:focus,
+        html[data-theme="dark"] .contact-page-wrapper .form-group textarea:focus {
+          background: #294343;
+          border-color: #0D9488;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .success-alert {
-  background: #164E45;
-  border-color: #0D9488;
-  color: #99F6E4;
-}
+        html[data-theme="dark"] .contact-page-wrapper .form-group select option {
+          background: #172B2B;
+          color: #E2E8F0;
+        }
 
-/* FAQ */
-html[data-theme="dark"] .contact-page-wrapper .faq-section {
-  background: #132B2A;
-}
+        html[data-theme="dark"] .contact-page-wrapper .success-alert {
+          background: #164E45;
+          border-color: #0D9488;
+          color: #99F6E4;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .faq-subtext {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .contact-page-wrapper .faq-section {
+          background: #132B2A;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .faq-item {
-  background: #172B2B;
-  border-color: #345050;
-}
+        html[data-theme="dark"] .contact-page-wrapper .faq-subtext {
+          color: #A7B8B8;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .faq-question-btn {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .contact-page-wrapper .faq-item {
+          background: #172B2B;
+          border-color: #345050;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .faq-answer-panel {
-  color: #A7B8B8;
-  border-top-color: #345050;
-}
+        html[data-theme="dark"] .contact-page-wrapper .faq-question-btn {
+          color: #F1F5F9;
+        }
 
-/* Help banner */
-html[data-theme="dark"] .contact-page-wrapper .help-banner-card {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .contact-page-wrapper .faq-answer-panel {
+          color: #A7B8B8;
+          border-top-color: #345050;
+        }
 
-/* Footer */
-html[data-theme="dark"] .contact-page-wrapper .footer-light {
-  background: linear-gradient(180deg, #172B2B 0%, #123D39 100%);
-}
+        html[data-theme="dark"] .contact-page-wrapper .help-banner-card {
+          background: #0F766E;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .footer-divider {
-  background: #345050;
-}
+        html[data-theme="dark"] .contact-page-wrapper .footer-light {
+          background: linear-gradient(180deg, #172B2B 0%, #123D39 100%);
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .footer-socials a {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .contact-page-wrapper .footer-divider {
+          background: #345050;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .footer-socials a:hover {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .contact-page-wrapper .footer-socials a {
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .contact-page-wrapper .footer-right {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .contact-page-wrapper .footer-socials a:hover {
+          color: #5EEAD4;
+        }
 
-/* Keep validation errors and required-field indicators visible */
-
-
+        html[data-theme="dark"] .contact-page-wrapper .footer-right {
+          color: #A7B8B8;
+        }
 
         @media (max-width: 992px) {
           .nav-links { display: none; }
@@ -1162,10 +1275,33 @@ html[data-theme="dark"] .contact-page-wrapper .footer-right {
           .mobile-menu-btn { display: block; }
           .mobile-dropdown-menu { display: flex; }
 
-          .hero-container,
+          .hero-container {
+            grid-template-columns: 1fr;
+            gap: 0;
+          }
+
+          .hero-text-content {
+            padding: 48px 6%;
+          }
+
+          .hero-image-wrapper,
+          .hero-photo {
+            min-height: 300px;
+            height: 300px;
+          }
+
           .form-card-wrapper {
             grid-template-columns: 1fr;
-            gap: 30px;
+            gap: 0;
+          }
+
+          .form-box {
+            padding: 28px 22px;
+          }
+
+          .form-bg-panel {
+            min-height: 300px;
+            padding: 28px 22px;
           }
 
           .info-cards-grid {

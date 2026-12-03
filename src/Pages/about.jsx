@@ -26,7 +26,6 @@ export default function About() {
 
   return (
     <div className="about-page-wrapper">
-      
       {/* 1. NAVIGATION BAR */}
       <header className="navbar">
         <div className="nav-brand">
@@ -63,7 +62,6 @@ export default function About() {
         </div>
       )}
 
-
       {/* 2. ABOUT HERO SECTION */}
       <section className="about-hero">
         <div className="hero-container">
@@ -82,23 +80,22 @@ export default function About() {
           </div>
 
           <div className="hero-image-wrapper">
-            <img 
-              src={docpaImg} 
-              alt="Doctor attending to a patient" 
+            <img
+              src={docpaImg}
+              alt="Doctor attending to a patient"
               className="hero-photo"
             />
           </div>
         </div>
       </section>
 
-
       {/* 3. OUR STORY SECTION */}
       <section className="our-story-section" id="our-story">
         <div className="story-container">
           <div className="story-image-wrapper">
-            <img 
-              src={hospitalImg} 
-              alt="MediTrack Partner Hospital" 
+            <img
+              src={hospitalImg}
+              alt="MediTrack Partner Hospital"
               className="story-photo"
             />
           </div>
@@ -116,12 +113,10 @@ export default function About() {
         </div>
       </section>
 
-
       {/* 4. MISSION & VISION SECTION */}
       <section className="mission-vision-section">
         <div className="section-container">
           <div className="mv-grid">
-            
             {/* Mission Card */}
             <div className="mv-card">
               <div className="mv-icon-box">
@@ -143,11 +138,9 @@ export default function About() {
                 <p>To become the leading healthcare appointment platform across Africa.</p>
               </div>
             </div>
-
           </div>
         </div>
       </section>
-
 
       {/* 5. WHAT WE DO SECTION */}
       <section className="what-we-do-section">
@@ -186,7 +179,6 @@ export default function About() {
           </div>
         </div>
       </section>
-
 
       {/* 6. OUR CORE VALUES SECTION */}
       <section className="core-values-section">
@@ -232,7 +224,6 @@ export default function About() {
         </div>
       </section>
 
-
       {/* 7. CALL TO ACTION BANNER */}
       <section className="cta-wrapper">
         <div className="cta-banner">
@@ -250,7 +241,6 @@ export default function About() {
           </Link>
         </div>
       </section>
-
 
       {/* 8. FOOTER */}
       <footer className="footer-light" id="contact">
@@ -287,14 +277,15 @@ export default function About() {
         </div>
       </footer>
 
-
       {/* INTERNAL CSS STYLES */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         * {
           box-sizing: border-box;
           margin: 0;
           padding: 0;
-          font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         .about-page-wrapper {
@@ -414,7 +405,7 @@ export default function About() {
           color: #087F6E;
           font-size: 11px;
           font-weight: 700;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.06em;
           padding: 6px 14px;
           border-radius: 20px;
           margin-bottom: 16px;
@@ -422,10 +413,11 @@ export default function About() {
         }
 
         .section-heading {
-          font-size: clamp(28px, 3.2vw, 40px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(30px, 3.4vw, 44px);
+          font-weight: 600;
           color: #0F2926;
-          line-height: 1.2;
+          line-height: 1.15;
           margin-bottom: 16px;
           letter-spacing: -0.02em;
         }
@@ -452,30 +444,39 @@ export default function About() {
         .about-hero {
           width: 100%;
           background: #F4FAF9;
-          padding: 60px 7%;
+          padding: 0;
         }
 
         .hero-container {
-          max-width: 1200px;
+          max-width: 100%;
           margin: 0 auto;
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          align-items: center;
-          gap: 60px;
+          grid-template-columns: 1fr 1.05fr;
+          align-items: stretch;
+          gap: 0;
+        }
+
+        .hero-text-content {
+          padding: 72px 6% 72px 10%;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: flex-start;
         }
 
         .hero-title {
-          font-size: clamp(34px, 4vw, 48px);
-          font-weight: 800;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: clamp(38px, 4.4vw, 56px);
+          font-weight: 600;
           color: #0F2926;
-          line-height: 1.15;
+          line-height: 1.1;
           margin-bottom: 20px;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.025em;
         }
 
         .hero-description {
           font-size: 16px;
-          line-height: 1.6;
+          line-height: 1.65;
           color: #4A6360;
           margin-bottom: 28px;
           max-width: 480px;
@@ -483,17 +484,20 @@ export default function About() {
 
         .hero-image-wrapper {
           width: 100%;
-          display: flex;
-          justify-content: flex-end;
+          height: 100%;
+          min-height: 480px;
+          overflow: hidden;
         }
 
         .hero-photo {
           width: 100%;
-          max-width: 520px;
-          height: 380px;
+          height: 100%;
+          min-height: 480px;
           object-fit: cover;
-          border-radius: 20px;
-          box-shadow: 0 15px 30px rgba(8, 127, 110, 0.08);
+          object-position: center top;
+          display: block;
+          border-radius: 0;
+          box-shadow: none;
         }
 
         /* 3. OUR STORY SECTION */
@@ -512,13 +516,21 @@ export default function About() {
           gap: 60px;
         }
 
+        .story-image-wrapper {
+          width: 100%;
+          height: 100%;
+          min-height: 380px;
+          overflow: hidden;
+          border-radius: 16px;
+        }
+
         .story-photo {
           width: 100%;
-          max-width: 520px;
-          height: 360px;
+          height: 380px;
           object-fit: cover;
-          border-radius: 20px;
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+          object-position: center;
+          display: block;
+          border-radius: 16px;
         }
 
         .story-paragraph {
@@ -569,8 +581,9 @@ export default function About() {
         }
 
         .mv-card-body h3 {
-          font-size: 20px;
-          font-weight: 700;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 24px;
+          font-weight: 600;
           color: #0F2926;
           margin-bottom: 8px;
         }
@@ -597,7 +610,7 @@ export default function About() {
 
         .wwd-description {
           font-size: 16px;
-          line-height: 1.6;
+          line-height: 1.65;
           color: #4A6360;
           margin-bottom: 28px;
           max-width: 460px;
@@ -729,8 +742,9 @@ export default function About() {
         }
 
         .value-card h3 {
-          font-size: 18px;
-          font-weight: 700;
+          font-family: 'Newsreader', Georgia, serif;
+          font-size: 22px;
+          font-weight: 600;
           color: #0F2926;
           margin-bottom: 8px;
         }
@@ -778,9 +792,10 @@ export default function About() {
         }
 
         .cta-text h2 {
+          font-family: 'Newsreader', Georgia, serif;
           color: #FFFFFF;
-          font-size: 20px;
-          font-weight: 700;
+          font-size: 24px;
+          font-weight: 600;
           margin-bottom: 4px;
         }
 
@@ -869,170 +884,157 @@ export default function About() {
           color: #FF4D4D;
         }
 
+        /* ==================================
+           DARK MODE - ABOUT PAGE
+        ================================== */
+        html[data-theme="dark"] .about-page-wrapper {
+          background: #102222;
+          color: #E2E8F0;
+        }
 
+        html[data-theme="dark"] .about-page-wrapper .navbar {
+          background: #172B2B;
+          border-bottom-color: #294343;
+        }
 
-/* ==================================
-   DARK MODE - ABOUT PAGE
-================================== */
+        html[data-theme="dark"] .about-page-wrapper .nav-links a,
+        html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu a {
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .about-page-wrapper {
-  background: #102222;
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .about-page-wrapper .nav-links a:hover,
+        html[data-theme="dark"] .about-page-wrapper .nav-links a.active,
+        html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu a:hover {
+          color: #5EEAD4;
+        }
 
-/* Navigation */
-html[data-theme="dark"] .about-page-wrapper .navbar {
-  background: #172B2B;
-  border-bottom-color: #294343;
-}
+        html[data-theme="dark"] .about-page-wrapper .mobile-menu-btn {
+          color: #E2E8F0;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .nav-links a,
-html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu a {
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu {
+          background: #172B2B;
+          border-color: #294343;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .nav-links a:hover,
-html[data-theme="dark"] .about-page-wrapper .nav-links a.active,
-html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu a:hover {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .about-page-wrapper .about-hero {
+          background: linear-gradient(110deg, #123D39, #102222);
+        }
 
-html[data-theme="dark"] .about-page-wrapper .mobile-menu-btn {
-  color: #E2E8F0;
-}
+        html[data-theme="dark"] .about-page-wrapper .hero-title,
+        html[data-theme="dark"] .about-page-wrapper .section-heading {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .mobile-dropdown-menu {
-  background: #172B2B;
-  border-color: #294343;
-}
+        html[data-theme="dark"] .about-page-wrapper .hero-description,
+        html[data-theme="dark"] .about-page-wrapper .story-paragraph,
+        html[data-theme="dark"] .about-page-wrapper .wwd-description {
+          color: #A7B8B8;
+        }
 
-/* Hero */
-html[data-theme="dark"] .about-page-wrapper .about-hero {
-  background: linear-gradient(110deg, #123D39, #102222);
-}
+        html[data-theme="dark"] .about-page-wrapper .badge-pill {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .hero-title,
-html[data-theme="dark"] .about-page-wrapper .section-heading {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .about-page-wrapper .btn-primary-pill,
+        html[data-theme="dark"] .about-page-wrapper .btn-get-started {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .hero-description,
-html[data-theme="dark"] .about-page-wrapper .story-paragraph,
-html[data-theme="dark"] .about-page-wrapper .wwd-description {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .about-page-wrapper .btn-primary-pill:hover,
+        html[data-theme="dark"] .about-page-wrapper .btn-get-started:hover {
+          background: #0F766E;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .badge-pill {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .about-page-wrapper .our-story-section,
+        html[data-theme="dark"] .about-page-wrapper .mission-vision-section,
+        html[data-theme="dark"] .about-page-wrapper .core-values-section,
+        html[data-theme="dark"] .about-page-wrapper .cta-wrapper {
+          background: #102222;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .btn-primary-pill,
-html[data-theme="dark"] .about-page-wrapper .btn-get-started {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .about-page-wrapper .mv-card,
+        html[data-theme="dark"] .about-page-wrapper .value-card {
+          background: #172B2B;
+          border-color: #294343;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .btn-primary-pill:hover,
-html[data-theme="dark"] .about-page-wrapper .btn-get-started:hover {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .about-page-wrapper .mv-card-body h3,
+        html[data-theme="dark"] .about-page-wrapper .value-card h3 {
+          color: #F1F5F9;
+        }
 
-/* Our Story */
-html[data-theme="dark"] .about-page-wrapper .our-story-section,
-html[data-theme="dark"] .about-page-wrapper .mission-vision-section,
-html[data-theme="dark"] .about-page-wrapper .core-values-section,
-html[data-theme="dark"] .about-page-wrapper .cta-wrapper {
-  background: #102222;
-}
+        html[data-theme="dark"] .about-page-wrapper .mv-card-body p,
+        html[data-theme="dark"] .about-page-wrapper .value-card p {
+          color: #A7B8B8;
+        }
 
-/* Mission and Vision */
-html[data-theme="dark"] .about-page-wrapper .mv-card,
-html[data-theme="dark"] .about-page-wrapper .value-card {
-  background: #172B2B;
-  border-color: #294343;
-}
+        html[data-theme="dark"] .about-page-wrapper .mv-icon-box {
+          background: #0D9488;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .mv-card-body h3,
-html[data-theme="dark"] .about-page-wrapper .value-card h3 {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .about-page-wrapper .what-we-do-section {
+          background: #132B2A;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .mv-card-body p,
-html[data-theme="dark"] .about-page-wrapper .value-card p {
-  color: #A7B8B8;
-}
+        html[data-theme="dark"] .about-page-wrapper .calendar-illustration-card {
+          background: #172B2B;
+          border-color: #345050;
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
 
-html[data-theme="dark"] .about-page-wrapper .mv-icon-box {
-  background: #0D9488;
-}
+        html[data-theme="dark"] .about-page-wrapper .illus-header {
+          border-bottom-color: #345050;
+        }
 
-/* What We Do */
-html[data-theme="dark"] .about-page-wrapper .what-we-do-section {
-  background: #132B2A;
-}
+        html[data-theme="dark"] .about-page-wrapper .illus-title {
+          color: #F1F5F9;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .calendar-illustration-card {
-  background: #172B2B;
-  border-color: #345050;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-}
+        html[data-theme="dark"] .about-page-wrapper .illus-icon-teal {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .illus-header {
-  border-bottom-color: #345050;
-}
+        html[data-theme="dark"] .about-page-wrapper .illus-check-item {
+          background: #203838;
+          border-color: #345050;
+          color: #CBD5E1;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .illus-title {
-  color: #F1F5F9;
-}
+        html[data-theme="dark"] .about-page-wrapper .illus-check-item.checked {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .illus-icon-teal {
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .about-page-wrapper .value-icon-box {
+          background: #164E45;
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .illus-check-item {
-  background: #203838;
-  border-color: #345050;
-  color: #CBD5E1;
-}
+        html[data-theme="dark"] .about-page-wrapper .cta-banner {
+          background: #0F766E;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .illus-check-item.checked {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .about-page-wrapper .footer-light {
+          background: linear-gradient(180deg, #172B2B 0%, #123D39 100%);
+        }
 
-/* Core Values */
-html[data-theme="dark"] .about-page-wrapper .value-icon-box {
-  background: #164E45;
-  color: #5EEAD4;
-}
+        html[data-theme="dark"] .about-page-wrapper .footer-divider {
+          background: #345050;
+        }
 
-/* Call to Action */
-html[data-theme="dark"] .about-page-wrapper .cta-banner {
-  background: #0F766E;
-}
+        html[data-theme="dark"] .about-page-wrapper .footer-socials a {
+          color: #CBD5E1;
+        }
 
-/* Footer */
-html[data-theme="dark"] .about-page-wrapper .footer-light {
-  background: linear-gradient(180deg, #172B2B 0%, #123D39 100%);
-}
+        html[data-theme="dark"] .about-page-wrapper .footer-socials a:hover {
+          color: #5EEAD4;
+        }
 
-html[data-theme="dark"] .about-page-wrapper .footer-divider {
-  background: #345050;
-}
-
-html[data-theme="dark"] .about-page-wrapper .footer-socials a {
-  color: #CBD5E1;
-}
-
-html[data-theme="dark"] .about-page-wrapper .footer-socials a:hover {
-  color: #5EEAD4;
-}
-
-html[data-theme="dark"] .about-page-wrapper .footer-right {
-  color: #A7B8B8;
-}
-
-
+        html[data-theme="dark"] .about-page-wrapper .footer-right {
+          color: #A7B8B8;
+        }
 
         /* RESPONSIVE MEDIA QUERIES */
         @media (max-width: 992px) {
@@ -1056,18 +1058,28 @@ html[data-theme="dark"] .about-page-wrapper .footer-right {
           .story-container,
           .wwd-container {
             grid-template-columns: 1fr;
-            gap: 40px;
+            gap: 0;
+          }
+
+          .hero-text-content {
+            padding: 48px 6%;
           }
 
           .hero-image-wrapper,
-          .story-image-wrapper {
-            justify-content: center;
+          .hero-photo {
+            min-height: 320px;
+            height: 320px;
           }
 
-          .hero-photo,
+          .story-container,
+          .wwd-container {
+            gap: 36px;
+          }
+
+          .story-image-wrapper,
           .story-photo {
-            max-width: 100%;
-            height: auto;
+            min-height: 280px;
+            height: 280px;
           }
 
           .mv-grid {
@@ -1115,4 +1127,3 @@ html[data-theme="dark"] .about-page-wrapper .footer-right {
     </div>
   );
 }
-
