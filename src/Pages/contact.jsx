@@ -91,7 +91,19 @@ export default function Contact() {
     setErrorMessage('');
     setIsSubmitting(true);
 
-   
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('Contact session details:', {
+        sessionExists: Boolean(session),
+        userExists: Boolean(session?.user),
+        accessTokenExists: Boolean(session?.access_token),
+        currentDomain: window.location.hostname
+      });
 
       const response = await fetch(
         `${API_BASE_URL}/api/contact-enquiries`,
